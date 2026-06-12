@@ -1,4 +1,4 @@
-# Kronos-Report
+# Kronos-Report-Java
 
 基于 Kronos 金融大模型的 AI 量化预测报告生成工具（Java 版）
 
@@ -343,8 +343,8 @@ public static final String DEFAULT_MODEL = "mini";
 
 ## 📧 联系方式
 
-- 项目地址：https://gitee.com/liebin/kronos-report
-- 问题反馈：https://gitee.com/liebin/kronos-report/issues
+- 项目地址：https://gitee.com/liebin/kronos-report-java
+- 问题反馈：https://gitee.com/liebin/kronos-report-java/issues
 
 ## ⚠️ 免责声明
 

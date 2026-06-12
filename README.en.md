@@ -1,4 +1,4 @@
-# Kronos-Report
+# Kronos-Report-Java
 
 AI Quantitative Prediction Report Generation Tool Based on Kronos Financial Large Model (Java Edition)
 
@@ -343,8 +343,8 @@ This project is licensed under the **AGPL-3.0** License.
 
 ## 📧 Contact
 
-- Repository: https://gitee.com/liebin/kronos-report
-- Issues: https://gitee.com/liebin/kronos-report/issues
+- Repository: https://gitee.com/liebin/kronos-report-java
+- Issues: https://gitee.com/liebin/kronos-report-java/issues
 
 ## ⚠️ Disclaimer
 
