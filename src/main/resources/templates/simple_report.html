@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>AI预测报告 - <span th:text="${stockName}"></span> · <span th:text="${lastDate}"></span></title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+            background: #f0f2f5;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0;
+        }
+        .card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .card-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #1a237e;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #e0e0e0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .conclusion-card {
+            background: linear-gradient(135deg, #1a237e 0%, #283593 100%);
+            color: white;
+        }
+        .conclusion-card .card-title {
+            color: white;
+            border-bottom-color: rgba(255,255,255,0.3);
+        }
+        .conclusion-text {
+            font-size: 18px;
+            line-height: 1.6;
+            margin: 16px 0;
+        }
+        .price-current {
+            background: #e3f2fd;
+            padding: 12px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .price-current .value {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1a237e;
+        }
+        .price-range {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 16px 0;
+        }
+        .price-box {
+            text-align: center;
+            flex: 1;
+        }
+        .price-label {
+            font-size: 12px;
+            color: #999;
+            margin-bottom: 4px;
+        }
+        .price-value {
+            font-size: 20px;
+            font-weight: bold;
+        }
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .confidence-bar {
+            background: #e0e0e0;
+            border-radius: 10px;
+            height: 8px;
+            overflow: hidden;
+            margin: 12px 0;
+        }
+        .confidence-fill {
+            background: #4caf50;
+            width: 0%;
+            height: 100%;
+            border-radius: 10px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 13px;
+            table-layout: auto;
+        }
+        th, td {
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+        th {
+            background: #283593;
+            color: white;
+            font-weight: 500;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        .positive {
+            color: #ef5350;
+            font-weight: bold;
+        }
+        .negative {
+            color: #26a69a;
+            font-weight: bold;
+        }
+        .chart-container {
+            text-align: center;
+            margin: 16px 0;
+        }
+        .chart-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .footer {
+            text-align: center;
+            padding: 16px;
+            font-size: 12px;
+            color: #999;
+        }
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            th, td {
+                font-size: 10px;
+                padding: 6px 4px;
+            }
+        }
+        @media print {
+            body {
+                padding: 0;
+                margin: 0;
+            }
+            .card {
+                page-break-inside: avoid;
+            }
+            .chart-container {
+                page-break-inside: avoid;
+            }
+            table {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card" style="text-align: center; background: linear-gradient(135deg, #1a237e, #283593); color: white;">
+            <h1>🤖 AI预测报告 - <span th:text="${stockName}"></span> · <span th:text="${lastDate}"></span></h1>
+            <div style="opacity: 0.8; margin-top: 4px;">智能预测系统 · 普通投资者版</div>
+        </div>
+
+        <div class="card conclusion-card">
+            <div class="card-title"><span>📌</span> 一句话结论</div>
+            <div class="conclusion-text">
+                未来<span th:text="${predLen}"></span>个交易日，<strong><span th:text="${stockName}"></span></strong> 预计 <span th:text="${trend}"></span>，涨跌幅 <span th:text="${changePct}"></span>%，区间 <span th:text="${lowPrice}"></span> ~ <span th:text="${highPrice}"></span>。
+            </div>
+            <div style="margin-top: 12px;">🤖 AI 行为倾向：<span th:text="${changePctDouble > 0.02 ? '概率偏向看涨' : (changePctDouble < -0.02 ? '概率偏向看跌' : '概率偏向持仓不动')}"></span></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span>🎯</span> 关键价格</div>
+            <div class="price-current">
+                <div class="price-label">最近收盘价（<span th:text="${lastDate}"></span>）</div>
+                <div class="value"><span th:text="${currentPrice}"></span> 元</div>
+            </div>
+            <div class="price-range">
+                <div class="price-box">
+                    <div class="price-label">预测最低</div>
+                    <div class="price-value" style="color: #26a69a;"><span th:text="${lowPrice}"></span></div>
+                </div>
+                <div class="price-box">
+                    <div class="price-label">预测区间（<span th:text="${predStartDate}"></span>～<span th:text="${predEndDate}"></span>）</div>
+                    <div class="price-value" style="font-size: 16px;">→</div>
+                </div>
+                <div class="price-box">
+                    <div class="price-label">预测最高</div>
+                    <div class="price-value" style="color: #ef5350;"><span th:text="${highPrice}"></span></div>
+                </div>
+            </div>
+            <div class="info-row">
+                <span>当前价格位置</span>
+                <span><strong th:text="${currentPrice} > (${lowPrice} + ${highPrice}) / 2 ? '高位' : '低位'"></strong></span>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span>📊</span> 历史回测准确率</div>
+            <div class="info-row">
+                <span>方向准确率</span>
+                <span><strong><span th:text="${accuracy}"></span>%</strong></span>
+            </div>
+            <div class="confidence-bar">
+                <div class="confidence-fill" th:style="'width: ' + ${accuracy} + '%; background: #4caf50;'"></div>
+            </div>
+            <div class="info-row">
+                <span>平均误差</span>
+                <span><strong><span th:text="${mape}"></span>%</strong></span>
+            </div>
+            <div class="info-row">
+                <span>回测样本数</span>
+                <span><strong><span th:text="${backtestCount}"></span> 次</strong></span>
+            </div>
+            <div style="margin-top: 12px; font-size: 12px; color: #666;">说明：用过去512天数据预测未来1天，共回测最近<span th:text="${backtestCount}"></span>次</div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span>📋</span> 未来<span th:text="${predLen}"></span>日预测明细</div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr><th>序号</th><th>日期</th><th>开盘</th><th>最高</th><th>最低</th><th>收盘</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row,iterStat : ${tableRows}">
+                            <td th:text="${iterStat.index + 1}"></td>
+                            <td th:text="${row.date}"></td>
+                            <td th:text="${row.open}"></td>
+                            <td th:text="${row.high}"></td>
+                            <td th:text="${row.low}"></td>
+                            <td th:text="${row.close}"></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="card" th:if="${imgTrend}">
+            <div class="card-title"><span>📈</span> 趋势图</div>
+            <div class="chart-container"><img th:src="${imgTrend}" alt="趋势图"></div>
+        </div>
+
+        <div class="card" th:if="${imgKline}">
+            <div class="card-title"><span>📊</span> K线预测图</div>
+            <div class="chart-container"><img th:src="${imgKline}" alt="K线图"></div>
+            <div style="margin-top: 12px; font-size: 12px; color: #666; text-align: center;">说明：红色为上涨K线，绿色为下跌K线，蓝色为预测部分</div>
+        </div>
+
+        <div class="card" th:if="${imgBacktest}">
+            <div class="card-title"><span>🎯</span> 历史回测对比</div>
+            <div class="chart-container"><img th:src="${imgBacktest}" alt="回测图"></div>
+        </div>
+
+        <div class="card">
+            <div class="card-title"><span>⚠️</span> 风险提示</div>
+            <div class="risk-note">
+                • 本预测由AI模型生成，仅供参考，不构成投资建议<br>
+                • 市场有风险，投资需谨慎，请结合自身风险承受能力决策
+            </div>
+        </div>
+
+        <div class="footer">
+            报告生成时间: <span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span><br>
+            数据来源：官网历史数据
+        </div>
+    </div>
+</body>
+</html>

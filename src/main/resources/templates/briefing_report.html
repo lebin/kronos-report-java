@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title th:text="${title}">AI量化简报</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Microsoft YaHei', 'SimHei', 'PingFang SC', 'Helvetica Neue', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+            color: #333;
+            background: #f5f7fa;
+        }
+        .container {
+            max-width: 100%;
+            margin: 0;
+        }
+        h1 {
+            color: #1a237e;
+            border-bottom: 3px solid #1a237e;
+            padding-bottom: 12px;
+            margin-bottom: 20px;
+            font-size: 28px;
+        }
+        h2 {
+            color: #283593;
+            border-left: 4px solid #283593;
+            padding-left: 12px;
+            margin: 24px 0 16px 0;
+            font-size: 20px;
+        }
+        .risk-note {
+            background: #fff3e0;
+            border-left: 4px solid #ff9800;
+            padding: 12px 16px;
+            margin: 16px 0;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #666;
+        }
+        .summary {
+            background: linear-gradient(135deg, #e8eaf6 0%, #c5cae9 100%);
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        .summary strong {
+            font-size: 16px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 16px 0;
+            font-size: 13px;
+            table-layout: auto;
+        }
+        th, td {
+            padding: 10px 8px;
+            text-align: center;
+            border: 1px solid #e0e0e0;
+        }
+        th {
+            background: #283593;
+            color: white;
+            font-weight: 500;
+        }
+        tr:nth-child(even) {
+            background: #f9f9f9;
+        }
+        .positive {
+            color: #ef5350;
+            font-weight: bold;
+        }
+        .negative {
+            color: #26a69a;
+            font-weight: bold;
+        }
+        .chart-container {
+            text-align: center;
+            margin: 24px 0;
+            background: #fafafa;
+            padding: 16px;
+            border-radius: 8px;
+        }
+        .chart-container img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 4px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        .footer {
+            margin-top: 40px;
+            padding-top: 16px;
+            border-top: 1px solid #eee;
+            font-size: 11px;
+            color: #999;
+            text-align: center;
+        }
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            th, td {
+                font-size: 10px;
+                padding: 6px 4px;
+            }
+        }
+        @media print {
+            body {
+                padding: 0;
+                margin: 0;
+            }
+            .chart-container {
+                page-break-inside: avoid;
+            }
+            table {
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🤖 <span th:text="${title}"></span></h1>
+
+        <div class="risk-note">
+            <span th:text="${riskNote}"></span>
+        </div>
+
+        <div class="summary">
+            <strong>📌 一句话结论</strong><br>
+            未来<span th:text="${predLen}"></span>个交易日，<strong th:text="${indexNames.get(indexCodes[0])}"></strong> 预计 <span th:text="${indexPredictions.get(indexCodes[0]).trend}"></span>，涨跌幅 <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).changePct*100, 1, 2)}"></span>%，区间 <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).predictions.![low].min(), 1, 2)}"></span> ~ <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).predictions.![high].max(), 1, 2)}"></span>。<br>
+            <span style="font-size: 13px; color: #666;">🤖 AI 行为倾向：<span th:text="${indexPredictions.get(indexCodes[0]).changePct > 0.02 ? '概率偏向看涨' : (indexPredictions.get(indexCodes[0]).changePct < -0.02 ? '概率偏向看跌' : '概率偏向持仓不动')}"></span></span>
+        </div>
+
+        <h2>🎯 大盘未来<span th:text="${predLen}"></span>日预测</h2>
+        <table>
+            <thead>
+                <tr><th>指数</th><th>最近收盘</th><th>预测涨跌幅</th><th>预测区间</th><th>趋势</th></tr>
+            </thead>
+            <tbody>
+                <tr th:each="code : ${indexCodes}">
+                    <td th:text="${indexNames.get(code)}"></td>
+                    <td th:text="${#numbers.formatDecimal(indexPredictions.get(code).currentPrice, 1, 2)}"></td>
+                    <td th:class="${indexPredictions.get(code).changePct > 0 ? 'positive' : 'negative'}" th:text="${#numbers.formatDecimal(indexPredictions.get(code).changePct*100, 1, 2) + '%'}"></td>
+                    <td th:text="${#numbers.formatDecimal(indexPredictions.get(code).predictions.![low].min(), 1, 2)} + ' ~ ' + ${#numbers.formatDecimal(indexPredictions.get(code).predictions.![high].max(), 1, 2)}"></td>
+                    <td th:text="${indexPredictions.get(code).trend}"></td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div th:if="${!stocks.isEmpty()}">
+            <h2>🔥 个股未来<span th:text="${predLen}"></span>日预测</h2>
+            <table>
+                <thead>
+                    <tr><th>名称</th><th>代码</th><th>预测涨跌幅</th><th>预测区间</th><th>趋势</th><th>相对大盘</th></tr>
+                </thead>
+                <tbody>
+                    <tr th:each="stk : ${stocks}">
+                        <td th:text="${stk.name}"></td>
+                        <td th:text="${stk.code}"></td>
+                        <td th:class="${stk.changePct > 0 ? 'positive' : 'negative'}" th:text="${#numbers.formatDecimal(stk.changePct, 1, 2) + '%'}"></td>
+                        <td th:text="${#numbers.formatDecimal(stk.low, 1, 2)} + ' ~ ' + ${#numbers.formatDecimal(stk.high, 1, 2)}"></td>
+                        <td th:text="${stk.trend}"></td>
+                        <td th:text="${stk.strength}"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div th:if="${trendImgBase64}">
+            <h2><span th:text="${indexNames.get(indexCodes[0])}"></span> 趋势图</h2>
+            <div class="chart-container">
+                <img th:src="'data:image/png;base64,' + ${trendImgBase64}" alt="趋势图">
+            </div>
+        </div>
+
+        <div th:if="${klineImgBase64}">
+            <h2><span th:text="${indexNames.get(indexCodes[0])}"></span> K线预测图</h2>
+            <div class="chart-container">
+                <img th:src="'data:image/png;base64,' + ${klineImgBase64}" alt="K线预测图">
+            </div>
+        </div>
+
+        <h2>🧠 量化小提示</h2>
+        <p th:text="${quantTip}"></p>
+        <p>📊 模型使用过去 <strong th:text="${lookback}"></strong> 个交易日的数据预测未来 <strong th:text="${predLen}"></strong> 个交易日。</p>
+
+        <h2>💬 今日话题</h2>
+        <p th:text="${dailyTopic}"></p>
+
+        <div class="footer">
+            报告生成时间：<span th:text="${#dates.format(#dates.createNow(), 'yyyy-MM-dd HH:mm:ss')}"></span><br>
+            数据来源：官网历史数据<br>
+            关注「AI量化信号」(微信号:aixh365)，获取每日AI量化预测
+        </div>
+    </div>
+</body>
+</html>

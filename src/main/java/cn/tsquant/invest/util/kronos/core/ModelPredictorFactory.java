@@ -1,0 +1,61 @@
+/*
+ * SPDX-License-Identifier: AGPL-3.0-only
+ * Copyright (C) 2026 Kronos-Report Contributors
+ */
+package cn.tsquant.invest.util.kronos.core;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import cn.tsquant.invest.util.kronos.config.KronosConfig;
+
+/**
+ * 模型推理工厂类. <br/>
+ * 
+ * 根据配置自动选择模型推理方式（HTTP优先，其次ONNX，最后DJL）
+ * 设备固定为 auto
+ * 
+ * <br/>
+ * Date: 2026/06/10<br/>
+ * @author liebin.zheng
+ */
+public class ModelPredictorFactory {
+    
+    private static final Logger log = LoggerFactory.getLogger(ModelPredictorFactory.class);
+    
+    private ModelPredictorFactory() {}
+    
+    /**
+     * 创建模型推理实例（不缓存，由 ModelManager 管理缓存）
+     */
+    public static ModelPredictor createPredictor() {
+        // 优先使用 HTTP 服务
+        if (KronosConfig.USE_HTTP_FIRST) {
+            try {
+                HttpModelPredictor httpPredictor = new HttpModelPredictor();
+                log.info("使用 HTTP 模型推理服务");
+                return httpPredictor;
+            } catch (Exception e) {
+                log.warn("HTTP 模型服务不可用，将回退到本地引擎: {}", e.getMessage());
+            }
+        }
+        
+        // 回退 ONNX
+        try {
+            OnnxModelPredictor onnxPredictor = new OnnxModelPredictor();
+            log.info("使用 ONNX Runtime 进行推理");
+            return onnxPredictor;
+        } catch (Exception e) {
+            log.warn("ONNX Runtime 初始化失败，将回退到 DJL: {}", e.getMessage());
+        }
+        
+        // 最后回退 DJL
+        try {
+            DjlModelPredictor djlPredictor = new DjlModelPredictor();
+            log.info("使用 DJL (PyTorch) 进行推理");
+            return djlPredictor;
+        } catch (Exception e) {
+            throw new RuntimeException("无法初始化任何模型推理引擎", e);
+        }
+    }
+}
