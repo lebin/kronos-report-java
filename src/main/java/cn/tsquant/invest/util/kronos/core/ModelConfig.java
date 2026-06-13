@@ -4,6 +4,7 @@
  */
 package cn.tsquant.invest.util.kronos.core;
 
+import cn.tsquant.invest.util.kronos.config.KronosConfig;
 import lombok.Builder;
 import lombok.Data;
 
@@ -62,14 +63,14 @@ public class ModelConfig {
      * 获取 ONNX 模型文件路径
      */
     public String getOnnxModelPath() {
-        return String.format("/home/liebin/dev/models/kronos_%s_%s.onnx", tokenizer, model);
+        return String.format("%s/kronos_%s_%s.onnx", KronosConfig.MODEL_DIR, tokenizer, model);
     }
     
     /**
      * 获取 DJL 模型文件路径
      */
     public String getDjlModelPath() {
-        return String.format("/home/liebin/dev/models/kronos_%s_%s.pt", tokenizer, model);
+        return String.format("%s/kronos_%s_%s.pt", KronosConfig.MODEL_DIR, tokenizer, model);
     }
     
     /**

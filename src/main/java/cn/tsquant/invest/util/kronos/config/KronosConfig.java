@@ -110,11 +110,14 @@ public class KronosConfig {
     /** HTTP 读取超时（毫秒） */
     public static final int HTTP_READ_TIMEOUT = 30000;
     
-    /** ONNX 模型文件路径 */
-    public static final String ONNX_MODEL_PATH = "/path/to/model.onnx";
+    /** ONNX & DJL 模型文件根目录 */
+    public static final String MODEL_DIR = "/home/liebin/dev/models";
     
-    /** DJL 模型文件路径 */
-    public static final String DJL_MODEL_PATH = "/path/to/pytorch_model.pt";
+//    /** ONNX 模型文件路径 */
+//    public static final String ONNX_MODEL_PATH = "/path/to/model.onnx";
+//    
+//    /** DJL 模型文件路径 */
+//    public static final String DJL_MODEL_PATH = "/path/to/pytorch_model.pt";
     
     // ==================== 预测参数 ====================
     /** 默认回溯窗口长度 */
