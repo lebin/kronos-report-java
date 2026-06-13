@@ -7,7 +7,7 @@ AI Quantitative Prediction Report Generation Tool Based on Kronos Financial Larg
 
 ## 📖 Introduction
 
-Kronos-Report is a Java quantitative prediction tool based on the Kronos financial time-series large model, supporting stocks, funds, futures, indices and other instruments. It automatically generates multi-format analysis reports and daily briefings, and supports multiple inference backends (HTTP, ONNX Runtime, DJL).
+Kronos-Report-Java is a Java quantitative prediction tool based on the Kronos financial time-series large model, supporting stocks, funds, futures, indices and other instruments. It automatically generates multi-format analysis reports and daily briefings, and supports multiple inference backends (HTTP, ONNX Runtime, DJL).
 
 ## ✨ Features
 

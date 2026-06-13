@@ -88,6 +88,9 @@ public class KronosConfig {
     // ==================== 报告根目录 ====================
     public static final Path REPORT_ROOT = Paths.get("/home/liebin/dev/data/report/AI预测");
     
+    // ==================== 报告根目录 ====================
+    public static final Path BRIEFING_ROOT = Paths.get("/home/liebin/dev/data/report/AI简报");
+    
     // ==================== 模型推理配置 ====================
     /** 是否优先使用 HTTP 方式（否则优先使用本地引擎） */
     public static final boolean USE_HTTP_FIRST = true;
