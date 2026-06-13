@@ -25,6 +25,7 @@
         <fastjson2.version>2.0.62</fastjson2.version>
         <jackson.version>2.15.2</jackson.version>
         <xchart.version>3.8.5</xchart.version>
+        <jfreechart.version>1.5.6</jfreechart.version>
         <thymeleaf.version>3.1.5.RELEASE</thymeleaf.version>
         <slf4j.version>2.0.9</slf4j.version>
 
@@ -33,7 +34,7 @@
         <djl.version>0.36.0</djl.version>
 
         <!-- JavaFX 版本 -->
-        <javafx.version>17.0.9-linux</javafx.version>
+        
         
         <!-- 测试依赖版本 -->
         <junit.version>4.13.2</junit.version>
@@ -71,11 +72,52 @@
 		</dependency>
 
         <!-- 图表生成 -->
-        <dependency>
+       <!-- <dependency>
             <groupId>org.knowm.xchart</groupId>
             <artifactId>xchart</artifactId>
             <version>${xchart.version}</version>
-        </dependency>
+        </dependency>-->
+        <!--<dependency>
+		    <groupId>org.jfree</groupId>
+		    <artifactId>jfreechart</artifactId>
+		    <version>${jfreechart.version}</version>
+		</dependency>-->
+		
+		<!-- Apache Batik SVG 生成 -->
+		<dependency>
+		    <groupId>org.apache.xmlgraphics</groupId>
+		    <artifactId>batik-svggen</artifactId>
+		    <version>1.19</version>
+		    <exclusions>
+		        <exclusion>
+		            <groupId>xml-apis</groupId>
+		            <artifactId>xml-apis</artifactId>
+		        </exclusion>
+		    </exclusions>
+		</dependency>
+		<dependency>
+		    <groupId>org.apache.xmlgraphics</groupId>
+		    <artifactId>batik-codec</artifactId>
+		    <version>1.19</version>
+		    <exclusions>
+		        <exclusion>
+		            <groupId>xml-apis</groupId>
+		            <artifactId>xml-apis</artifactId>
+		        </exclusion>
+		    </exclusions>
+		</dependency>
+		<dependency>
+		    <groupId>org.apache.xmlgraphics</groupId>
+		    <artifactId>batik-transcoder</artifactId>
+		    <version>1.19</version>
+		    <exclusions>
+		        <exclusion>
+		            <groupId>xml-apis</groupId>
+		            <artifactId>xml-apis</artifactId>
+		        </exclusion>
+		    </exclusions>
+		</dependency>
+
 
         <!-- 模板引擎 -->
         <dependency>

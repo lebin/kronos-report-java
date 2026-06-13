@@ -59,9 +59,9 @@ public class KronosPredictorTest {
     
     @Test
     public void testIndexPrediction() {
-        logStep("测试股指预测: --code zs_000001");
+        logStep("测试股指预测: --code zs_899050");
         try {
-            KronosPredictor.main(new String[]{"--code", "zs_000001"});
+            KronosPredictor.main(new String[]{"--code", "zs_899050"});
             logStep("✓ 股指预测测试通过");
         } catch (Exception e) {
             e.printStackTrace();
