@@ -63,5 +63,5 @@ public class BriefingConfig {
     public static final String DAILY_TOPIC = "你对明天的行情怎么看？欢迎留言分享你的观点。";
     
     /** 风险提示 */
-    public static final String RISK_NOTE = "本报告由AI模型生成，不构成投资建议，市场有风险，投资需谨慎。";
+    public static final String RISK_NOTE = "本报告由AI模型生成，仅限学习研究，不构成投资建议，市场有风险，投资需谨慎。";
 }

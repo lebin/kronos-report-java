@@ -341,10 +341,19 @@ public static final String DEFAULT_MODEL = "mini";
 
 This project is licensed under the **AGPL-3.0** License.
 
-## 📧 Contact
+## 💬 Technical Support & Services
 
-- Repository: https://gitee.com/liebin/kronos-report-java
-- Issues: https://gitee.com/liebin/kronos-report-java/issues
+If you encounter any issues or need technical services, feel free to contact the author:
+
+- 🤖 **AI Customer Service Development**: Intelligent Q&A, auto-reply, multi-channel integration
+- 🧠 **LLM Application Development**: Model fine-tuning, Prompt engineering, RAG systems
+- 💻 **Software Development**: Java&Python backend, quantitative systems, data processing
+- 📈 **Quantitative Strategy Development**: Factor mining, backtesting systems, live trading integration
+- 🔧 **Custom Development**: Tailored AI quantitative solutions
+
+<img src="img/author_qrcode.jpg" alt="Author WeChat QR Code" width="200" />
+
+**Scan WeChat to add the author, please state your purpose**
 
 ## ⚠️ Disclaimer
 

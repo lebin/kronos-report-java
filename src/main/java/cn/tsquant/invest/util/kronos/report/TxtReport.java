@@ -74,11 +74,11 @@ public class TxtReport {
                 response.getSummary().getHigh()));
         lines.add("");
         
-        // 历史回测准确率
-        lines.add("📊 历史回测准确率");
-        lines.add(String.format("方向准确率：%.1f%%", backtest.accuracy));
-        lines.add(String.format("平均误差：%.2f%%", backtest.mape));
-        lines.add("");
+//        // 历史回测准确率
+//        lines.add("📊 历史回测准确率");
+//        lines.add(String.format("方向准确率：%.1f%%", backtest.accuracy));
+//        lines.add(String.format("平均误差：%.2f%%", backtest.mape));
+//        lines.add("");
         
         // 预测明细
         lines.add(String.format("📋 未来%d日预测明细", predLen));
@@ -91,7 +91,7 @@ public class TxtReport {
         
         // 风险提示
         lines.add("⚠️ 风险提示");
-        lines.add("本预测由AI模型生成，仅供参考，不构成投资建议。市场有风险，投资需谨慎。");
+        lines.add("本预测由AI模型生成，仅限学习研究，不构成投资建议。市场有风险，投资需谨慎。");
         
         Files.write(outputPath, lines);
     }

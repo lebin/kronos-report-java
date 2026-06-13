@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>AI预测报告 - <span th:text="${stockName}"></span> · <span th:text="${lastDate}"></span></title>
+    <title>AI预测报告 - ${stockName} · ${lastDate}</title>
     <style>
         * {
             margin: 0;
@@ -173,7 +173,7 @@
     <div class="container">
         <div class="card" style="text-align: center; background: linear-gradient(135deg, #1a237e, #283593); color: white;">
             <h1>🤖 AI预测报告 - <span th:text="${stockName}"></span> · <span th:text="${lastDate}"></span></h1>
-            <div style="opacity: 0.8; margin-top: 4px;">智能预测系统 · 普通投资者版</div>
+            <div style="opacity: 0.8; margin-top: 4px;">本预测由AI模型生成，仅限学习研究，不构成投资建议。市场有风险，投资需谨慎。</div>
         </div>
 
         <div class="card conclusion-card">
@@ -210,7 +210,7 @@
             </div>
         </div>
 
-        <div class="card">
+        <!-- <div class="card">
             <div class="card-title"><span>📊</span> 历史回测准确率</div>
             <div class="info-row">
                 <span>方向准确率</span>
@@ -228,7 +228,7 @@
                 <span><strong><span th:text="${backtestCount}"></span> 次</strong></span>
             </div>
             <div style="margin-top: 12px; font-size: 12px; color: #666;">说明：用过去512天数据预测未来1天，共回测最近<span th:text="${backtestCount}"></span>次</div>
-        </div>
+        </div> -->
 
         <div class="card">
             <div class="card-title"><span>📋</span> 未来<span th:text="${predLen}"></span>日预测明细</div>
@@ -262,10 +262,10 @@
             <div style="margin-top: 12px; font-size: 12px; color: #666; text-align: center;">说明：红色为上涨K线，绿色为下跌K线，蓝色为预测部分</div>
         </div>
 
-        <div class="card" th:if="${imgBacktest}">
+        <!-- <div class="card" th:if="${imgBacktest}">
             <div class="card-title"><span>🎯</span> 历史回测对比</div>
             <div class="chart-container"><img th:src="${imgBacktest}" alt="回测图"></div>
-        </div>
+        </div> -->
 
         <div class="card">
             <div class="card-title"><span>⚠️</span> 风险提示</div>

@@ -341,10 +341,21 @@ public static final String DEFAULT_MODEL = "mini";
 
 本项目采用 **AGPL-3.0** 协议。
 
-## 📧 联系方式
+## 💬 技术支持与服务
 
-- 项目地址：https://gitee.com/liebin/kronos-report-java
-- 问题反馈：https://gitee.com/liebin/kronos-report-java/issues
+如果您在使用过程中遇到问题，或者需要以下技术服务，欢迎联系作者：
+
+- 🤖 **AI 客服系统开发**：智能问答、自动回复、多渠道接入
+- 🧠 **大模型应用开发**：模型微调、Prompt 工程、RAG 系统
+- 💻 **软件开发**：Java&Python 后端、量化系统、数据处理
+- 📈 **量化策略开发**：因子挖掘、回测系统、实盘对接
+- 🔧 **定制化开发**：根据需求定制 AI 量化解决方案
+
+<img src="img/author_qrcode.jpg" alt="作者微信二维码" width="200" />
+
+**微信扫码添加作者，备注来意即可**
+
+*添加时请备注“Kronos咨询”或具体需求，以便更快响应*
 
 ## ⚠️ 免责声明
 
