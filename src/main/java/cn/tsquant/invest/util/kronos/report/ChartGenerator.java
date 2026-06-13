@@ -9,7 +9,11 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.RenderingHints;
 import java.awt.geom.Line2D;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.DecimalFormat;
 import java.time.LocalDate;
@@ -19,6 +23,8 @@ import java.util.List;
 import org.apache.batik.anim.dom.SVGDOMImplementation;
 import org.apache.batik.svggen.SVGGraphics2D;
 import org.apache.batik.transcoder.TranscoderException;
+import org.apache.batik.transcoder.TranscoderInput;
+import org.apache.batik.transcoder.TranscoderOutput;
 import org.apache.batik.transcoder.image.PNGTranscoder;
 import org.w3c.dom.DOMImplementation;
 import org.w3c.dom.Document;
@@ -27,7 +33,7 @@ import cn.tsquant.invest.util.kronos.core.PredictResponse;
 import cn.tsquant.invest.util.kronos.data.bo.KLine;
 
 /**
- * 图表生成类（使用 Apache Batik + SVG）. <br/>
+ * 图表生成类（使用 Apache Batik 1.19 + SVG）. <br/>
  * 
  * 生成趋势图、K线图、回测对比图，输出 PNG 格式
  * 
@@ -39,7 +45,7 @@ public class ChartGenerator {
     
     private static final int CHART_WIDTH = 1000;
     private static final int CHART_HEIGHT = 600;
-    private static final int MARGIN_TOP = 60;
+    private static final int MARGIN_TOP = 50;
     private static final int MARGIN_BOTTOM = 60;
     private static final int MARGIN_LEFT = 70;
     private static final int MARGIN_RIGHT = 50;
@@ -65,7 +71,7 @@ public class ChartGenerator {
      * 绘制趋势图
      */
     public static void plotTrend(List<KLine> history, PredictResponse response,
-                                 String symbol, String stockName, Path savePath) throws IOException {
+                                 String symbol, String stockName, Path savePath) throws IOException, TranscoderException {
         // 准备数据
         int histCount = Math.min(80, history.size());
         List<KLine> hist = history.subList(history.size() - histCount, history.size());
@@ -104,7 +110,7 @@ public class ChartGenerator {
         drawGridAndYAxis(svgGenerator, yMin, yMax);
         
         // 绘制X轴
-        drawXAxis(svgGenerator, hist, response);
+        drawXAxisTrend(svgGenerator, hist, response);
         
         // 绘制历史价格线
         drawPolyline(svgGenerator, histValues, 0, xStep, yMin, yMax, HIST_COLOR, 2.0f);
@@ -132,31 +138,31 @@ public class ChartGenerator {
         svgGenerator.setStroke(new BasicStroke(1.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 1.0f, new float[]{5, 5}, 0));
         svgGenerator.drawLine(splitX, MARGIN_TOP, splitX, CHART_HEIGHT - MARGIN_BOTTOM);
         svgGenerator.setFont(LABEL_FONT);
-        svgGenerator.drawString("预测开始", splitX + 5, MARGIN_TOP + 20);
+        svgGenerator.drawString("预测开始", splitX + 5, MARGIN_TOP + 15);
         
         // 绘制标题
         svgGenerator.setColor(Color.BLACK);
         svgGenerator.setFont(TITLE_FONT);
         String title = (stockName != null ? stockName : symbol) + " - 价格趋势";
         int titleWidth = svgGenerator.getFontMetrics().stringWidth(title);
-        svgGenerator.drawString(title, (CHART_WIDTH - titleWidth) / 2, 30);
+        svgGenerator.drawString(title, (CHART_WIDTH - titleWidth) / 2, 25);
         
         // 添加图例
         drawLegend(svgGenerator);
         
         // 保存为 PNG
-        saveAsPNG(svgGenerator, doc, savePath);
+        saveAsPNG(svgGenerator, savePath);
     }
     
     /**
      * 绘制K线图
      */
     public static void plotKline(List<KLine> history, PredictResponse response,
-                                 String symbol, String stockName, Path savePath) throws IOException {
+                                 String symbol, String stockName, Path savePath) throws IOException, TranscoderException {
         int histCount = Math.min(60, history.size());
         List<KLine> hist = history.subList(history.size() - histCount, history.size());
         
-        // 计算Y轴范围
+        // 计算Y轴范围（包含预测数据）
         double minValue = Double.MAX_VALUE;
         double maxValue = Double.MIN_VALUE;
         for (KLine k : hist) {
@@ -184,10 +190,11 @@ public class ChartGenerator {
         svgGenerator.fillRect(0, 0, CHART_WIDTH, CHART_HEIGHT);
         
         drawGridAndYAxis(svgGenerator, yMin, yMax);
-        drawXAxisForKline(svgGenerator, hist, response);
+        drawXAxisKline(svgGenerator, hist, response);
         
-        // 绘制历史K线
         double candleWidth = Math.max(6, xStep * 0.6);
+        
+        // ========== 绘制历史K线 ==========
         for (int i = 0; i < hist.size(); i++) {
             KLine k = hist.get(i);
             int x = (int) (i * xStep + MARGIN_LEFT);
@@ -201,17 +208,52 @@ public class ChartGenerator {
             
             // 影线
             svgGenerator.setColor(candleColor);
+            svgGenerator.setStroke(new BasicStroke(1.0f));
             svgGenerator.draw(new Line2D.Double(x, yHigh, x, yLow));
             
             // 实体
             int yTop = Math.min(yOpen, yClose);
             int yBottom = Math.max(yOpen, yClose);
             int height = Math.max(1, yBottom - yTop);
+            svgGenerator.setColor(candleColor);
             svgGenerator.fillRect((int)(x - candleWidth / 2), yTop, (int)candleWidth, height);
+            
+            // 实体边框
+            svgGenerator.setColor(Color.BLACK);
+            svgGenerator.drawRect((int)(x - candleWidth / 2), yTop, (int)candleWidth, height);
         }
         
-        // 绘制预测区域（用虚线区域表示）
-        drawPredictionArea(svgGenerator, response, hist.size(), xStep, yMin, yMax);
+        // ========== 绘制预测K线 ==========
+        int offset = hist.size();
+        for (int i = 0; i < response.getPredicted().size(); i++) {
+            var p = response.getPredicted().get(i);
+            int x = (int) ((offset + i) * xStep + MARGIN_LEFT);
+            int yHigh = calculateY(p.getH(), yMin, yMax);
+            int yLow = calculateY(p.getL(), yMin, yMax);
+            int yOpen = calculateY(p.getO(), yMin, yMax);
+            int yClose = calculateY(p.getC(), yMin, yMax);
+            
+            boolean isUp = p.getC() >= p.getO();
+            Color candleColor = isUp ? new Color(66, 165, 245, 180) : new Color(158, 158, 158, 180);
+            Color borderColor = isUp ? new Color(66, 165, 245) : new Color(158, 158, 158);
+            
+            // 影线
+            svgGenerator.setColor(borderColor);
+            svgGenerator.setStroke(new BasicStroke(1.0f));
+            svgGenerator.draw(new Line2D.Double(x, yHigh, x, yLow));
+            
+            // 实体（半透明填充）
+            int yTop = Math.min(yOpen, yClose);
+            int yBottom = Math.max(yOpen, yClose);
+            int height = Math.max(1, yBottom - yTop);
+            svgGenerator.setColor(candleColor);
+            svgGenerator.fillRect((int)(x - candleWidth / 2), yTop, (int)candleWidth, height);
+            
+            // 实体边框（虚线表示预测）
+            svgGenerator.setColor(borderColor);
+            svgGenerator.setStroke(new BasicStroke(1.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 1.0f, new float[]{4, 4}, 0));
+            svgGenerator.drawRect((int)(x - candleWidth / 2), yTop, (int)candleWidth, height);
+        }
         
         // 添加预测开始分隔线
         int splitX = (int) ((hist.size() - 1) * xStep + MARGIN_LEFT);
@@ -219,23 +261,23 @@ public class ChartGenerator {
         svgGenerator.setStroke(new BasicStroke(1.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 1.0f, new float[]{5, 5}, 0));
         svgGenerator.drawLine(splitX, MARGIN_TOP, splitX, CHART_HEIGHT - MARGIN_BOTTOM);
         svgGenerator.setFont(LABEL_FONT);
-        svgGenerator.drawString("预测开始", splitX + 5, MARGIN_TOP + 20);
+        svgGenerator.drawString("预测开始", splitX + 5, MARGIN_TOP + 15);
         
         // 标题
         svgGenerator.setColor(Color.BLACK);
         svgGenerator.setFont(TITLE_FONT);
         String title = (stockName != null ? stockName : symbol) + " K线图";
         int titleWidth = svgGenerator.getFontMetrics().stringWidth(title);
-        svgGenerator.drawString(title, (CHART_WIDTH - titleWidth) / 2, 30);
+        svgGenerator.drawString(title, (CHART_WIDTH - titleWidth) / 2, 25);
         
-        saveAsPNG(svgGenerator, doc, savePath);
+        saveAsPNG(svgGenerator, savePath);
     }
     
     /**
      * 绘制回测对比图
      */
     public static void plotBacktest(Backtest.BacktestResult result, String symbol,
-                                     String stockName, Path savePath) throws IOException {
+                                     String stockName, Path savePath) throws IOException, TranscoderException {
         if (result.records.isEmpty()) return;
         
         int n = result.records.size();
@@ -287,20 +329,20 @@ public class ChartGenerator {
         svgGenerator.setFont(TITLE_FONT);
         String title = (stockName != null ? stockName : symbol) + " - 回测对比";
         int titleWidth = svgGenerator.getFontMetrics().stringWidth(title);
-        svgGenerator.drawString(title, (CHART_WIDTH - titleWidth) / 2, 30);
+        svgGenerator.drawString(title, (CHART_WIDTH - titleWidth) / 2, 25);
         
         // 图例
         svgGenerator.setFont(LABEL_FONT);
         svgGenerator.setColor(ACTUAL_COLOR);
-        svgGenerator.fillRect(CHART_WIDTH - 100, 70, 12, 12);
+        svgGenerator.fillRect(CHART_WIDTH - 100, 60, 12, 12);
         svgGenerator.setColor(Color.BLACK);
-        svgGenerator.drawString("实际", CHART_WIDTH - 85, 80);
+        svgGenerator.drawString("实际", CHART_WIDTH - 85, 70);
         svgGenerator.setColor(PRED_COLOR);
-        svgGenerator.fillRect(CHART_WIDTH - 100, 95, 12, 12);
+        svgGenerator.fillRect(CHART_WIDTH - 100, 85, 12, 12);
         svgGenerator.setColor(Color.BLACK);
-        svgGenerator.drawString("预测", CHART_WIDTH - 85, 105);
+        svgGenerator.drawString("预测", CHART_WIDTH - 85, 95);
         
-        saveAsPNG(svgGenerator, doc, savePath);
+        saveAsPNG(svgGenerator, savePath);
     }
     
     // ==================== 辅助方法 ====================
@@ -317,56 +359,75 @@ public class ChartGenerator {
             
             g.setColor(Color.BLACK);
             g.setFont(AXIS_FONT);
-            g.drawString(PRICE_FORMAT.format(yValue), 10, y + 4);
+            g.drawString(PRICE_FORMAT.format(yValue), 5, y + 4);
             g.setColor(GRID_COLOR);
         }
         
         // Y轴标题
         g.setColor(Color.BLACK);
         g.setFont(AXIS_FONT);
-        g.drawString("价格", MARGIN_LEFT - 40, (CHART_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM) / 2 + MARGIN_TOP);
+        g.drawString("价格", MARGIN_LEFT - 35, (CHART_HEIGHT - MARGIN_TOP - MARGIN_BOTTOM) / 2 + MARGIN_TOP);
     }
     
-    private static void drawXAxis(SVGGraphics2D g, List<KLine> hist, PredictResponse response) {
+    private static void drawXAxisTrend(SVGGraphics2D g, List<KLine> hist, PredictResponse response) {
         g.setColor(Color.BLACK);
         g.setFont(AXIS_FONT);
         
         int totalPoints = hist.size() + response.getPredicted().size();
         double xStep = (double) (CHART_WIDTH - MARGIN_LEFT - MARGIN_RIGHT) / (totalPoints - 1);
         
+        // 固定间隔显示日期（每隔15个像素显示一个）
+        int interval = (int) (80 / xStep);  // 大约每隔80像素显示一个
+        if (interval < 1) interval = 1;
+        
         // 历史日期
-        int step = Math.max(1, hist.size() / 8);
-        for (int i = 0; i < hist.size(); i += step) {
-            int x = (int) (i * xStep + MARGIN_LEFT);
-            String date = hist.get(i).dateTime.toLocalDate().format(DATE_FORMATTER);
-            g.drawString(date, x - 15, CHART_HEIGHT - MARGIN_BOTTOM + 20);
+        for (int i = 0; i < hist.size(); i++) {
+            if (i % interval == 0 || i == hist.size() - 1) {
+                int x = (int) (i * xStep + MARGIN_LEFT);
+                String date = hist.get(i).dateTime.toLocalDate().format(DATE_FORMATTER);
+                g.drawString(date, x - 15, CHART_HEIGHT - MARGIN_BOTTOM + 20);
+            }
         }
         
-        // 预测日期
-        LocalDate lastDate = hist.get(hist.size() - 1).dateTime.toLocalDate();
-        step = Math.max(1, response.getPredicted().size() / 5);
-        for (int i = 0; i < response.getPredicted().size(); i += step) {
-            int x = (int) ((hist.size() + i) * xStep + MARGIN_LEFT);
-            LocalDate predDate = lastDate.plusDays(i + 1);
-            String date = predDate.format(DATE_FORMATTER);
-            g.drawString(date, x - 15, CHART_HEIGHT - MARGIN_BOTTOM + 20);
+        // 预测日期（只显示最后一个）
+        int predSize = response.getPredicted().size();
+        if (predSize > 0) {
+            int lastPredX = (int) ((hist.size() + predSize - 1) * xStep + MARGIN_LEFT);
+            LocalDate lastDateObj = hist.get(hist.size() - 1).dateTime.toLocalDate();
+            LocalDate lastPredDate = lastDateObj.plusDays(predSize);
+            g.drawString(lastPredDate.format(DATE_FORMATTER), lastPredX - 15, CHART_HEIGHT - MARGIN_BOTTOM + 20);
         }
         
         g.drawString("日期", (CHART_WIDTH - MARGIN_LEFT - MARGIN_RIGHT) / 2 + MARGIN_LEFT, CHART_HEIGHT - MARGIN_BOTTOM + 40);
     }
     
-    private static void drawXAxisForKline(SVGGraphics2D g, List<KLine> hist, PredictResponse response) {
+    private static void drawXAxisKline(SVGGraphics2D g, List<KLine> hist, PredictResponse response) {
         g.setColor(Color.BLACK);
         g.setFont(AXIS_FONT);
         
         int totalPoints = hist.size() + response.getPredicted().size();
         double xStep = (double) (CHART_WIDTH - MARGIN_LEFT - MARGIN_RIGHT) / (totalPoints - 1);
         
-        int step = Math.max(1, hist.size() / 8);
-        for (int i = 0; i < hist.size(); i += step) {
-            int x = (int) (i * xStep + MARGIN_LEFT);
-            String date = hist.get(i).dateTime.toLocalDate().format(DATE_FORMATTER);
-            g.drawString(date, x - 15, CHART_HEIGHT - MARGIN_BOTTOM + 20);
+        // 固定间隔显示日期（每隔15个像素显示一个）
+        int interval = (int) (80 / xStep);
+        if (interval < 1) interval = 1;
+        
+        // 历史日期
+        for (int i = 0; i < hist.size(); i++) {
+            if (i % interval == 0 || i == hist.size() - 1) {
+                int x = (int) (i * xStep + MARGIN_LEFT);
+                String date = hist.get(i).dateTime.toLocalDate().format(DATE_FORMATTER);
+                g.drawString(date, x - 15, CHART_HEIGHT - MARGIN_BOTTOM + 20);
+            }
+        }
+        
+        // 预测日期（只显示最后一个）
+        int predSize = response.getPredicted().size();
+        if (predSize > 0) {
+            int lastPredX = (int) ((hist.size() + predSize - 1) * xStep + MARGIN_LEFT);
+            LocalDate lastDateObj = hist.get(hist.size() - 1).dateTime.toLocalDate();
+            LocalDate lastPredDate = lastDateObj.plusDays(predSize);
+            g.drawString(lastPredDate.format(DATE_FORMATTER), lastPredX - 15, CHART_HEIGHT - MARGIN_BOTTOM + 20);
         }
         
         g.drawString("日期", (CHART_WIDTH - MARGIN_LEFT - MARGIN_RIGHT) / 2 + MARGIN_LEFT, CHART_HEIGHT - MARGIN_BOTTOM + 40);
@@ -423,12 +484,14 @@ public class ChartGenerator {
         int yTop = calculateY(response.getSummary().getHigh(), yMin, yMax);
         int yBottom = calculateY(response.getSummary().getLow(), yMin, yMax);
         
-        g.fillRect(startX, yTop, endX - startX, yBottom - yTop);
+        if (endX > startX && yBottom > yTop) {
+            g.fillRect(startX, yTop, endX - startX, yBottom - yTop);
+        }
     }
     
     private static void drawLegend(SVGGraphics2D g) {
         int legendX = CHART_WIDTH - 100;
-        int legendY = 70;
+        int legendY = 60;
         
         g.setFont(LABEL_FONT);
         
@@ -454,7 +517,7 @@ public class ChartGenerator {
         return (int) (CHART_HEIGHT - MARGIN_BOTTOM - ratio * chartHeight);
     }
     
-    private static void saveAsPNG(SVGGraphics2D svgGenerator, Document doc, Path savePath) throws IOException {
+    private static void saveAsPNG(SVGGraphics2D svgGenerator, Path savePath) throws IOException, TranscoderException {
         // 将 SVG 内容写入内存
         java.io.StringWriter svgWriter = new java.io.StringWriter();
         svgGenerator.stream(svgWriter, true);
@@ -464,19 +527,15 @@ public class ChartGenerator {
         PNGTranscoder transcoder = new PNGTranscoder();
         transcoder.addTranscodingHint(PNGTranscoder.KEY_WIDTH, (float) CHART_WIDTH);
         transcoder.addTranscodingHint(PNGTranscoder.KEY_HEIGHT, (float) CHART_HEIGHT);
+        transcoder.addTranscodingHint(PNGTranscoder.KEY_BACKGROUND_COLOR, java.awt.Color.WHITE);
         
-        // 使用 ByteArrayInputStream 作为输入
-        try (java.io.InputStream in = new java.io.ByteArrayInputStream(
-                svgContent.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-             java.io.OutputStream out = java.nio.file.Files.newOutputStream(savePath)) {
+        // 使用内存流
+        try (java.io.InputStream in = new ByteArrayInputStream(svgContent.getBytes(StandardCharsets.UTF_8));
+             OutputStream out = Files.newOutputStream(savePath)) {
             
-            org.apache.batik.transcoder.TranscoderInput input = new org.apache.batik.transcoder.TranscoderInput(in);
-            org.apache.batik.transcoder.TranscoderOutput output = new org.apache.batik.transcoder.TranscoderOutput(out);
-            try {
-				transcoder.transcode(input, output);
-			} catch (TranscoderException e) {
-				e.printStackTrace();
-			}
+            TranscoderInput input = new TranscoderInput(in);
+            TranscoderOutput output = new TranscoderOutput(out);
+            transcoder.transcode(input, output);
         }
     }
 }

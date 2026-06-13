@@ -49,7 +49,7 @@ public class KronosPredictorTest {
     public void testFuturesPrediction() {
         logStep("测试期货预测: --code RB2505 --no-save");
         try {
-            KronosPredictor.main(new String[]{"--code", "RB2505", "--no-save"});
+            KronosPredictor.main(new String[]{"--code", "jd08"});
             logStep("✓ 期货预测测试通过");
         } catch (Exception e) {
             e.printStackTrace();
