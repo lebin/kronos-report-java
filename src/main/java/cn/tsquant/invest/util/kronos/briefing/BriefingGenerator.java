@@ -166,7 +166,7 @@ public class BriefingGenerator {
         ChartGenerator.plotKline(mainHistory, mainPrediction, mainIndexCode,
                 BriefingConfig.INDEX_NAMES.get(mainIndexCode), klinePath);
         
-        // 读取图表为Base64
+        // 读取图表为Base64（用于HTML）
         String trendBase64 = Base64.getEncoder().encodeToString(Files.readAllBytes(trendPath));
         String klineBase64 = Base64.getEncoder().encodeToString(Files.readAllBytes(klinePath));
         
@@ -177,6 +177,7 @@ public class BriefingGenerator {
         content.put("lastTradeDate", lastTradeDate.toString());
         content.put("nextTradeDate", nextTradeDate.toString());
         content.put("predLen", BriefingConfig.PRED_LEN);
+        content.put("lookback", BriefingConfig.LOOKBACK);
         content.put("indexPredictions", indexPredictions);
         content.put("indexNames", BriefingConfig.INDEX_NAMES);
         content.put("indexCodes", BriefingConfig.INDEX_CODES);
@@ -193,10 +194,22 @@ public class BriefingGenerator {
         // 8. 生成HTML简报
         HtmlBriefing.render(content, outDir.resolve(baseFilename + ".html"));
         
-        // 9. 生成PNG图片简报
-        Path htmlPath = outDir.resolve(baseFilename + ".html");
+        // 9. 生成PNG图片简报（直接生成，不依赖HTML转PNG）
         Path pngPath = outDir.resolve(baseFilename + ".png");
-        ImageReport.htmlToPng(htmlPath, pngPath);
+        try {
+            ImageReport.generateBriefingPng(content, pngPath);
+            if (verbose) {
+                log.info("图片简报已生成: {}", pngPath);
+            } else {
+                System.out.println("   📷 图片报告: " + baseFilename + ".png");
+            }
+        } catch (Exception e) {
+            if (verbose) {
+                log.warn("PNG图片生成失败: {}", e.getMessage());
+            } else {
+                System.out.println("   ⚠️ 图片生成失败: " + e.getMessage());
+            }
+        }
         
         if (verbose) {
             log.info("简报生成完成，保存至: {}", outDir);

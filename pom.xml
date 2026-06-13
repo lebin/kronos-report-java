@@ -35,8 +35,6 @@
         <!-- JavaFX 版本 -->
         <javafx.version>17.0.9-linux</javafx.version>
         
-        <selenium.version>4.15.0</selenium.version>
-
         <!-- 测试依赖版本 -->
         <junit.version>4.13.2</junit.version>
 
@@ -115,13 +113,6 @@
             <scope>runtime</scope>
             <optional>true</optional>
         </dependency>
-
-        <!-- 用于 HTML 转图片 -->
-        <dependency>
-		    <groupId>org.seleniumhq.selenium</groupId>
-		    <artifactId>selenium-java</artifactId>
-		    <version>${selenium.version}</version>
-		</dependency>
 
         <!-- 测试 -->
         <dependency>

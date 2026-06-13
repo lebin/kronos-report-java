@@ -4,19 +4,20 @@
  */
 package cn.tsquant.invest.util.kronos.report;
 
-import cn.tsquant.invest.util.kronos.core.PredictResponse;
-import cn.tsquant.invest.util.kronos.data.bo.KLine;
-import org.thymeleaf.TemplateEngine;
-import org.thymeleaf.context.Context;
-import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
-
 import java.io.FileWriter;
+import java.io.IOException;
 import java.nio.file.Path;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+
+import org.thymeleaf.TemplateEngine;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+
+import cn.tsquant.invest.util.kronos.core.PredictResponse;
+import cn.tsquant.invest.util.kronos.data.bo.KLine;
 
 /**
  * HTML报告生成类. <br/>
@@ -108,4 +109,20 @@ public class HtmlReport {
             writer.write(html);
         }
     }
+    
+    /**
+     * 生成预测报告PNG图片（不依赖HTML）
+     * 
+     * @param klines 历史K线
+     * @param response 预测响应
+     * @param symbol 代码
+     * @param stockName 名称
+     * @param outputPath 输出路径
+     * @throws IOException IO异常
+     */
+    public static void generatePng(List<KLine> klines, PredictResponse response,
+                                    String symbol, String stockName, Path outputPath) throws IOException {
+        ReportImageGenerator.render(klines, response, stockName, symbol, outputPath);
+    }
+    
 }

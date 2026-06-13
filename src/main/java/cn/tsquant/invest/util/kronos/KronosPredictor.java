@@ -403,7 +403,7 @@ public class KronosPredictor {
             ChartGenerator.plotBacktest(backtestResult, request.getCode(), stockName, outputDir.resolve(stockName + "_backtest.png"));
         }
         
-        // 6. 读取图表为Base64
+        // 6. 读取图表为Base64（用于HTML）
         String trendBase64 = Base64.getEncoder().encodeToString(
                 java.nio.file.Files.readAllBytes(outputDir.resolve(stockName + "_trend.png")));
         String klineBase64 = Base64.getEncoder().encodeToString(
@@ -422,14 +422,16 @@ public class KronosPredictor {
                 request.getLookback(), request.getPredLen(),
                 outputDir.resolve("AI预测报告_" + stockName + "_" + end + ".txt"));
         
-        // 9. 生成PNG图片报告
+        // 9. 生成PNG图片报告（直接生成，不依赖HTML转PNG）
         try {
-            Path htmlPath = outputDir.resolve("AI预测报告_" + stockName + "_" + end + ".html");
             Path pngPath = outputDir.resolve("AI预测报告_" + stockName + "_" + end + ".png");
-            ImageReport.htmlToPng(htmlPath, pngPath);
-            System.out.println("PNG图片报告已生成");
+            ImageReport.generatePng(klines, response, stockName, request.getCode(), pngPath);
+            System.out.println("   📷 图片报告: " + pngPath.getFileName());
         } catch (Exception e) {
             System.err.println("PNG生成失败: " + e.getMessage());
+            if (verbose) {
+                e.printStackTrace();
+            }
         }
         
         System.out.println("报告已保存至: " + outputDir);

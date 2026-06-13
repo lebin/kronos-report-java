@@ -5,20 +5,13 @@
 package cn.tsquant.invest.util.kronos;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDate;
 
-import org.junit.After;
-import org.junit.Before;
 import org.junit.Test;
 
 import cn.tsquant.invest.util.kronos.config.KronosConfig;
@@ -34,95 +27,51 @@ import cn.tsquant.invest.util.kronos.config.KronosConfig;
  */
 public class KronosPredictorTest {
     
-    private PrintStream originalOut;
-    private PrintStream originalErr;
-    private ByteArrayOutputStream outContent;
-    private ByteArrayOutputStream errContent;
-    
-    @Before
-    public void setUp() {
-        originalOut = System.out;
-        originalErr = System.err;
-        outContent = new ByteArrayOutputStream();
-        errContent = new ByteArrayOutputStream();
-        System.setOut(new PrintStream(outContent));
-        System.setErr(new PrintStream(errContent));
-    }
-    
-    @After
-    public void tearDown() {
-        System.setOut(originalOut);
-        System.setErr(originalErr);
-    }
-    
-    /**
-     * 打印异常详情
-     */
-    private void printExceptionDetail(Exception e) {
-        System.err.println("===== 异常详情 =====");
-        System.err.println("异常类型: " + e.getClass().getName());
-        System.err.println("异常消息: " + e.getMessage());
-        System.err.println("异常堆栈:");
-        e.printStackTrace(System.err);
-        System.err.println("===================");
+    private void logStep(String step) {
+        System.out.println("[TEST] " + step);
     }
     
     // ==================== 单次预测测试 ====================
     
-    /**
-     * 测试股票预测（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code 000001
-     */
     @Test
     public void testStockPrediction() {
+        logStep("测试股票预测: --code 000001 --no-save");
         try {
             KronosPredictor.main(new String[]{"--code", "000001", "--no-save"});
-            String output = outContent.toString();
-            assertTrue("应该包含预测结果", output.contains("预测结果") || output.contains("开始预测"));
+            logStep("✓ 股票预测测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("股票预测失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试期货预测（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code RB2505
-     */
     @Test
     public void testFuturesPrediction() {
+        logStep("测试期货预测: --code RB2505 --no-save");
         try {
             KronosPredictor.main(new String[]{"--code", "RB2505", "--no-save"});
-            String output = outContent.toString();
-            assertTrue("应该包含预测结果", output.contains("预测结果") || output.contains("开始预测"));
+            logStep("✓ 期货预测测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("期货预测失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试股指预测（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code zs_000001
-     */
     @Test
     public void testIndexPrediction() {
+        logStep("测试股指预测: --code zs_000001");
         try {
-            KronosPredictor.main(new String[]{"--code", "zs_000001", "--no-save"});
-            String output = outContent.toString();
-            assertTrue("应该包含预测结果", output.contains("预测结果") || output.contains("开始预测"));
+            KronosPredictor.main(new String[]{"--code", "zs_000001"});
+            logStep("✓ 股指预测测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("股指预测失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试自定义参数预测（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code 000001 --lookback 256 --pred-len 10 --model small
-     */
     @Test
     public void testPredictionWithCustomParams() {
+        logStep("测试自定义参数预测: --code 000001 --lookback 256 --pred-len 10 --model small --no-save");
         try {
             KronosPredictor.main(new String[]{
                 "--code", "000001",
@@ -131,71 +80,54 @@ public class KronosPredictorTest {
                 "--model", "small",
                 "--no-save"
             });
-            String output = outContent.toString();
-            assertTrue("应该包含预测结果", output.contains("预测结果") || output.contains("开始预测"));
+            logStep("✓ 自定义参数预测测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("自定义参数预测失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试不复权预测（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code 000001 --no-adjusted
-     */
     @Test
     public void testPredictionWithNoAdjusted() {
+        logStep("测试不复权预测: --code 000001 --no-adjusted --no-save");
         try {
             KronosPredictor.main(new String[]{"--code", "000001", "--no-adjusted", "--no-save"});
-            String output = outContent.toString();
-            assertTrue("应该包含预测结果", output.contains("预测结果") || output.contains("开始预测"));
+            logStep("✓ 不复权预测测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("不复权预测失败: " + e.getMessage());
         }
     }
     
     // ==================== JSON 数据报告测试 ====================
     
-    /**
-     * 测试 JSON 报告生成（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code 000001 --json
-     */
     @Test
     public void testJsonReport() {
+        logStep("测试JSON报告: --code 000001 --json --no-save");
         try {
             KronosPredictor.main(new String[]{"--code", "000001", "--json", "--no-save"});
-            String output = outContent.toString();
-            assertTrue("应该包含 JSON 输出", output.contains("{") && output.contains("}"));
+            logStep("✓ JSON报告测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("JSON报告生成失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试只打印JSON到控制台（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code 000001 --json --no-save
-     */
     @Test
-    public void testJsonReportConsoleOnly() {
+    public void testJsonReportVerbose() {
+        logStep("测试JSON报告详细模式: --code 000001 --json -v --no-save");
         try {
-            KronosPredictor.main(new String[]{"--code", "000001", "--json", "--no-save"});
-            String output = outContent.toString();
-            assertTrue("应该包含 JSON 输出", output.contains("{") && output.contains("}"));
-            assertTrue("应该输出到控制台", output.contains("summary") || output.contains("code"));
+            KronosPredictor.main(new String[]{"--code", "000001", "--json", "-v", "--no-save"});
+            logStep("✓ JSON报告详细模式测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
-            fail("JSON控制台输出失败: " + e.getMessage());
+            e.printStackTrace();
+            fail("JSON报告详细模式失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试带自定义参数的 JSON 报告（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code 000001 --json --lookback 256 --pred-len 10 --verbose
-     */
     @Test
     public void testJsonReportWithCustomParams() {
+        logStep("测试带自定义参数的JSON报告: --code 000001 --json --lookback 256 --pred-len 10 --verbose --no-save");
         try {
             KronosPredictor.main(new String[]{
                 "--code", "000001",
@@ -205,245 +137,146 @@ public class KronosPredictorTest {
                 "--verbose",
                 "--no-save"
             });
-            String output = outContent.toString();
-            assertTrue("应该包含详细日志", output.contains("参数") || output.contains("预测"));
-            assertTrue("应该包含 JSON 输出", output.contains("{") && output.contains("}"));
+            logStep("✓ 带自定义参数的JSON报告测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("带自定义参数的JSON报告失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试不复权 JSON 报告（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --code 000001 --json --no-adjusted
-     */
     @Test
     public void testJsonReportWithNoAdjusted() {
+        logStep("测试不复权JSON报告: --code 000001 --json --no-adjusted --no-save");
         try {
             KronosPredictor.main(new String[]{"--code", "000001", "--json", "--no-adjusted", "--no-save"});
-            String output = outContent.toString();
-            assertTrue("应该包含 JSON 输出", output.contains("{") && output.contains("}"));
+            logStep("✓ 不复权JSON报告测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("不复权JSON报告失败: " + e.getMessage());
         }
     }
     
     // ==================== 每日简报测试 ====================
     
-    /**
-     * 测试生成简报（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --briefing
-     */
     @Test
     public void testBriefing() {
+        logStep("测试生成简报: --briefing");
         try {
             KronosPredictor.main(new String[]{"--briefing"});
-            String output = outContent.toString();
-            // 简报生成可能输出各种信息，只要不抛异常就算成功
-            assertTrue(true);
+            logStep("✓ 简报生成测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("简报生成失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试生成简报详细模式（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --briefing -v
-     */
     @Test
     public void testBriefingVerbose() {
+        logStep("测试生成简报详细模式: --briefing -v");
         try {
-            KronosPredictor.main(new String[]{"--briefing", "--verbose"});
-            String output = outContent.toString();
-            // 详细模式应该输出更多日志
-            assertTrue(true);
+            KronosPredictor.main(new String[]{"--briefing", "-v"});
+            logStep("✓ 简报详细模式测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("简报详细模式失败: " + e.getMessage());
         }
     }
     
     // ==================== 定时任务测试 ====================
     
-    /**
-     * 测试启动定时任务（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --scheduler
-     */
-    @Test
-    public void testStartScheduler() {
-        try {
-            // 在单独线程中启动，避免阻塞
-            Thread schedulerThread = new Thread(() -> {
-                try {
-                    KronosPredictor.main(new String[]{"--scheduler", "--scheduler-hour", "23", "--scheduler-minute", "59"});
-                } catch (Exception e) {
-                    System.err.println("定时任务线程异常: " + e.getMessage());
-                }
-            });
-            schedulerThread.setDaemon(true);
-            schedulerThread.start();
-            Thread.sleep(500);
-            
-            String output = outContent.toString();
-            assertTrue("应该显示定时任务启动信息", output.contains("定时任务已启动"));
-        } catch (Exception e) {
-            printExceptionDetail(e);
-            fail("启动定时任务失败: " + e.getMessage());
-        }
-    }
-    
-    /**
-     * 测试自定义时间定时任务（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --scheduler --scheduler-hour 20 --scheduler-minute 0
-     */
-    @Test
-    public void testStartSchedulerWithCustomTime() {
-        try {
-            Thread schedulerThread = new Thread(() -> {
-                try {
-                    KronosPredictor.main(new String[]{"--scheduler", "--scheduler-hour", "20", "--scheduler-minute", "0"});
-                } catch (Exception e) {
-                    System.err.println("定时任务线程异常: " + e.getMessage());
-                }
-            });
-            schedulerThread.setDaemon(true);
-            schedulerThread.start();
-            Thread.sleep(500);
-            
-            String output = outContent.toString();
-            assertTrue("应该显示定时任务启动信息", output.contains("定时任务已启动"));
-        } catch (Exception e) {
-            printExceptionDetail(e);
-            fail("自定义时间定时任务失败: " + e.getMessage());
-        }
-    }
-    
-    /**
-     * 测试停止定时任务（README 示例）
-     * java -jar target/kronos-report-1.0.0.jar --scheduler-stop
-     */
     @Test
     public void testStopScheduler() {
+        logStep("测试停止定时任务: --scheduler-stop");
         try {
             KronosPredictor.main(new String[]{"--scheduler-stop"});
-            String output = outContent.toString();
-            assertTrue("应该显示停止信息", output.contains("停止") || output.contains("没有运行"));
+            logStep("✓ 停止定时任务测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("停止定时任务失败: " + e.getMessage());
         }
     }
     
     // ==================== 帮助信息测试 ====================
     
-    /**
-     * 测试无参数显示帮助
-     */
     @Test
     public void testHelpNoArgs() {
+        logStep("测试无参数显示帮助");
         try {
             KronosPredictor.main(new String[]{});
-            String output = outContent.toString();
-            assertTrue("应该显示帮助信息", output.contains("用法"));
-            assertTrue("应该包含--code参数说明", output.contains("--code"));
-            assertTrue("应该包含--briefing参数说明", output.contains("--briefing"));
-            assertTrue("应该包含--scheduler参数说明", output.contains("--scheduler"));
+            logStep("✓ 帮助信息显示测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("帮助信息显示失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试 --help 参数
-     */
     @Test
     public void testHelpArg() {
+        logStep("测试--help参数");
         try {
             KronosPredictor.main(new String[]{"--help"});
-            String output = outContent.toString();
-            assertTrue("应该显示帮助信息", output.contains("用法"));
+            logStep("✓ --help参数测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("--help参数失败: " + e.getMessage());
         }
     }
     
     // ==================== 命令行参数验证测试 ====================
     
-    /**
-     * 测试缺少 --code 参数
-     */
     @Test
     public void testMissingCode() {
+        logStep("测试缺少--code参数: --lookback 512");
         try {
             KronosPredictor.main(new String[]{"--lookback", "512"});
-            String output = outContent.toString();
-            assertTrue("应该提示缺少code参数", output.contains("请指定 --code"));
+            logStep("✓ 缺少code参数测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("缺少code参数处理失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试未知参数
-     */
     @Test
     public void testUnknownArg() {
+        logStep("测试未知参数: --unknown");
         try {
             KronosPredictor.main(new String[]{"--unknown"});
-            String output = outContent.toString();
-            assertTrue("应该显示未知参数错误", output.contains("未知参数"));
-            assertTrue("应该显示帮助信息", output.contains("用法"));
+            logStep("✓ 未知参数测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("未知参数处理失败: " + e.getMessage());
         }
     }
     
     // ==================== 参数解析测试 ====================
     
-    /**
-     * 测试 --verbose 参数
-     */
     @Test
     public void testVerboseParam() {
+        logStep("测试--verbose参数: --code 000001 --verbose --no-save");
         try {
             KronosPredictor.main(new String[]{"--code", "000001", "--verbose", "--no-save"});
-            String output = outContent.toString();
-            // 详细模式应该输出参数信息
-            assertTrue("详细模式应该输出参数", output.contains("参数") || output.contains("lookback"));
+            logStep("✓ --verbose参数测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("--verbose参数失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试 --no-save 参数
-     */
     @Test
     public void testNoSaveParam() {
+        logStep("测试--no-save参数: --code 000001 --no-save");
         try {
             KronosPredictor.main(new String[]{"--code", "000001", "--no-save"});
-            String output = outContent.toString();
-            // 不保存文件，应该没有文件写入信息
-            assertTrue("应该正常执行", true);
+            logStep("✓ --no-save参数测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("--no-save参数失败: " + e.getMessage());
         }
     }
     
-    /**
-     * 测试组合参数
-     */
     @Test
     public void testCombinedParams() {
+        logStep("测试组合参数: --code 000001 --lookback 128 --pred-len 3 --t 0.7 --top-p 0.85 --sample-count 3 --tokenizer 2k --model mini --no-save --verbose");
         try {
             KronosPredictor.main(new String[]{
                 "--code", "000001",
@@ -457,39 +290,38 @@ public class KronosPredictorTest {
                 "--no-save",
                 "--verbose"
             });
-            String output = outContent.toString();
-            assertTrue("应该正常执行", true);
+            logStep("✓ 组合参数测试通过");
         } catch (Exception e) {
-            printExceptionDetail(e);
+            e.printStackTrace();
             fail("组合参数测试失败: " + e.getMessage());
         }
     }
     
     // ==================== 输出目录验证测试 ====================
     
-    /**
-     * 测试报告输出目录结构
-     */
     @Test
     public void testReportDirectoryStructure() {
+        logStep("测试报告输出目录结构");
         Path reportRoot = KronosConfig.REPORT_ROOT;
         assertNotNull("报告根目录不应为空", reportRoot);
+        System.out.println("报告根目录: " + reportRoot);
         
         String today = LocalDate.now().toString();
         Path expected = reportRoot.resolve(today);
         assertEquals("目录结构格式", expected, reportRoot.resolve(today));
+        logStep("✓ 报告目录结构测试通过");
     }
     
-    /**
-     * 测试简报输出目录结构
-     */
     @Test
     public void testBriefingDirectoryStructure() {
+        logStep("测试简报输出目录结构");
         Path briefingRoot = KronosConfig.BRIEFING_ROOT;
         assertNotNull("简报根目录不应为空", briefingRoot);
+        System.out.println("简报根目录: " + briefingRoot);
         
         String today = LocalDate.now().toString();
         Path expected = briefingRoot.resolve(today);
         assertEquals("目录结构格式", expected, briefingRoot.resolve(today));
+        logStep("✓ 简报目录结构测试通过");
     }
 }

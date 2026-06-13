@@ -134,12 +134,20 @@
             <span th:text="${riskNote}"></span>
         </div>
 
+        <!-- 一句话结论 -->
         <div class="summary">
             <strong>📌 一句话结论</strong><br>
-            未来<span th:text="${predLen}"></span>个交易日，<strong th:text="${indexNames.get(indexCodes[0])}"></strong> 预计 <span th:text="${indexPredictions.get(indexCodes[0]).trend}"></span>，涨跌幅 <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).changePct*100, 1, 2)}"></span>%，区间 <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).predictions.![low].min(), 1, 2)}"></span> ~ <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).predictions.![high].max(), 1, 2)}"></span>。<br>
-            <span style="font-size: 13px; color: #666;">🤖 AI 行为倾向：<span th:text="${indexPredictions.get(indexCodes[0]).changePct > 0.02 ? '概率偏向看涨' : (indexPredictions.get(indexCodes[0]).changePct < -0.02 ? '概率偏向看跌' : '概率偏向持仓不动')}"></span></span>
+            未来<span th:text="${predLen}"></span>个交易日，<strong th:text="${indexNames.get(indexCodes[0])}"></strong> 预计 
+            <span th:text="${indexPredictions.get(indexCodes[0]).summary.trend}"></span>，涨跌幅 
+            <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).summary.changePct, 1, 2)}"></span>%，区间 
+            <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).summary.low, 1, 2)}"></span> ~ 
+            <span th:text="${#numbers.formatDecimal(indexPredictions.get(indexCodes[0]).summary.high, 1, 2)}"></span>。<br>
+            <span style="font-size: 13px; color: #666;">🤖 AI 行为倾向：
+                <span th:text="${indexPredictions.get(indexCodes[0]).summary.changePct > 0.02 ? '概率偏向看涨' : (indexPredictions.get(indexCodes[0]).summary.changePct < -0.02 ? '概率偏向看跌' : '概率偏向持仓不动')}"></span>
+            </span>
         </div>
 
+        <!-- 大盘预测 -->
         <h2>🎯 大盘未来<span th:text="${predLen}"></span>日预测</h2>
         <table>
             <thead>
@@ -148,14 +156,16 @@
             <tbody>
                 <tr th:each="code : ${indexCodes}">
                     <td th:text="${indexNames.get(code)}"></td>
-                    <td th:text="${#numbers.formatDecimal(indexPredictions.get(code).currentPrice, 1, 2)}"></td>
-                    <td th:class="${indexPredictions.get(code).changePct > 0 ? 'positive' : 'negative'}" th:text="${#numbers.formatDecimal(indexPredictions.get(code).changePct*100, 1, 2) + '%'}"></td>
-                    <td th:text="${#numbers.formatDecimal(indexPredictions.get(code).predictions.![low].min(), 1, 2)} + ' ~ ' + ${#numbers.formatDecimal(indexPredictions.get(code).predictions.![high].max(), 1, 2)}"></td>
-                    <td th:text="${indexPredictions.get(code).trend}"></td>
+                    <td th:text="${#numbers.formatDecimal(indexPredictions.get(code).summary.currentPrice, 1, 2)}"></td>
+                    <td th:class="${indexPredictions.get(code).summary.changePct > 0 ? 'positive' : 'negative'}" 
+                        th:text="${#numbers.formatDecimal(indexPredictions.get(code).summary.changePct, 1, 2) + '%'}"></td>
+                    <td th:text="${#numbers.formatDecimal(indexPredictions.get(code).summary.low, 1, 2)} + ' ~ ' + ${#numbers.formatDecimal(indexPredictions.get(code).summary.high, 1, 2)}"></td>
+                    <td th:text="${indexPredictions.get(code).summary.trend}"></td>
                 </tr>
             </tbody>
         </table>
 
+        <!-- 个股预测 -->
         <div th:if="${!stocks.isEmpty()}">
             <h2>🔥 个股未来<span th:text="${predLen}"></span>日预测</h2>
             <table>
@@ -175,6 +185,7 @@
             </table>
         </div>
 
+        <!-- 趋势图 -->
         <div th:if="${trendImgBase64}">
             <h2><span th:text="${indexNames.get(indexCodes[0])}"></span> 趋势图</h2>
             <div class="chart-container">
@@ -182,6 +193,7 @@
             </div>
         </div>
 
+        <!-- K线预测图 -->
         <div th:if="${klineImgBase64}">
             <h2><span th:text="${indexNames.get(indexCodes[0])}"></span> K线预测图</h2>
             <div class="chart-container">
@@ -189,10 +201,12 @@
             </div>
         </div>
 
+        <!-- 量化小提示 -->
         <h2>🧠 量化小提示</h2>
         <p th:text="${quantTip}"></p>
         <p>📊 模型使用过去 <strong th:text="${lookback}"></strong> 个交易日的数据预测未来 <strong th:text="${predLen}"></strong> 个交易日。</p>
 
+        <!-- 今日话题 -->
         <h2>💬 今日话题</h2>
         <p th:text="${dailyTopic}"></p>
 
