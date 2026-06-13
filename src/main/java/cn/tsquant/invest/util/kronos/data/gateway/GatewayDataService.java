@@ -179,4 +179,9 @@ public class GatewayDataService implements DataService {
 		throw new UnsupportedOperationException("待实现");
 	}
 
+	@Override
+	public String getNameByCode(String code) {
+		throw new UnsupportedOperationException("待实现");
+	}
+
 }

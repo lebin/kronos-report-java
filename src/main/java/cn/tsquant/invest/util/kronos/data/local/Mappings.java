@@ -265,8 +265,8 @@ class Mappings {
     /**
      * 加载指数名称映射
      */
-    private static Map<String, String> loadIndexMapping() {
-        return loadCsvToMap(KronosConfig.INDEX_CODES_FILE, "股指代码", "股指名称");
+    private static Map<String, String> loadIndexMapping() {//﻿股指代码,股指名称
+        return loadCsvToMap(KronosConfig.INDEX_CODES_FILE, "﻿股指代码", "股指名称");
     }
     
     // ==================== 通用CSV加载 ====================
@@ -285,7 +285,7 @@ class Mappings {
             return map;
         }
         try {
-            var dataMap = CsvLoader.readCsvAsStringMap(filePath);
+        	Map<String, List<String>> dataMap = CsvLoader.readCsvAsStringMap(filePath);
             List<String> keys = dataMap.get(keyCol);
             List<String> values = dataMap.get(valueCol);
             if (keys != null && values != null) {

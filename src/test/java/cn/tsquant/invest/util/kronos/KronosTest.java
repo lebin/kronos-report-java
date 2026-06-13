@@ -11,6 +11,7 @@ import static org.junit.Assert.assertTrue;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.Test;
 
@@ -86,6 +87,9 @@ public class KronosTest {
         // 如果文件不存在，返回null
         System.out.println("股票名称: " + stockName);
         
+        String fundName = DataService.getInstance().getFundName("159001");
+        System.out.println("基金名称: " + fundName);
+        
         String indexName = DataService.getInstance().getIndexName("zs_000001");
         System.out.println("指数名称: " + indexName);
         
@@ -93,6 +97,16 @@ public class KronosTest {
         if (futuresInfo != null) {
             System.out.println("期货信息: " + futuresInfo.name + ", " + futuresInfo.exchange);
         }
+        
+        String stockName2 = DataService.getInstance().getNameByCode("000001");
+        // 如果文件不存在，返回null
+        System.out.println("股票名称: " + stockName2);
+        String fundName2 = DataService.getInstance().getNameByCode("159001");
+        System.out.println("基金名称: " + fundName2);
+        String indexName2 = DataService.getInstance().getNameByCode("zs_000001");
+        System.out.println("指数名称: " + indexName2);
+        String futuresName2 = DataService.getInstance().getNameByCode("jm09");
+        System.out.println("期货信息: " + futuresName2);
     }
     
     /**
@@ -123,9 +137,9 @@ public class KronosTest {
         DataService loader = DataService.getInstance();
         
         // 获取热门股票
-        var hotStocks = loader.getHotStocks(5);
+        List<Map<String, String>> hotStocks = loader.getHotStocks(5);
         System.out.println("热门股票TOP5:");
-        for (var stock : hotStocks) {
+        for (Map<String, String> stock : hotStocks) {
             System.out.println("  " + stock.get("name") + "(" + stock.get("code") + 
                 ") - 成交额: " + stock.get("amount") + ", 涨幅: " + stock.get("changePct") + "%");
         }

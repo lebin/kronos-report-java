@@ -34,8 +34,8 @@ public class KronosConfig {
     
     // ==================== 映射文件路径（本地模式） ====================
     public static final Path FUTURE_CODES_FILE = Paths.get("/home/liebin/dev/data/base/future_codes.csv");
-    public static final Path STOCK_CODES_FILE = Paths.get("/home/liebin/dev/data/base/stock.csv");
-    public static final Path FUND_CODES_FILE = Paths.get("/home/liebin/dev/data/base/fund.csv");
+    public static final Path STOCK_CODES_FILE = Paths.get("/home/liebin/dev/data/base/stock_codes.csv");
+    public static final Path FUND_CODES_FILE = Paths.get("/home/liebin/dev/data/base/fund_codes.csv");
     public static final Path INDEX_CODES_FILE = Paths.get("/home/liebin/dev/data/base/zscodes.csv");
     
     // ==================== 交易所文件映射 ====================

@@ -204,7 +204,7 @@ abstract class LastDayDataLoader implements DataService {
             List<String> codes = data.get("代码");
             List<String> amounts = data.get("成交金额");
             List<String> changePcts = data.get("涨跌幅度");
-            List<String> names = data.get("名称");
+//            List<String> names = data.get("名称");
             
             if (codes == null || amounts == null) {
                 continue;
@@ -222,11 +222,11 @@ abstract class LastDayDataLoader implements DataService {
                     if (changePcts != null && i < changePcts.size()) {
                         changePct = Double.parseDouble(changePcts.get(i));
                     }
-                    String name = (names != null && i < names.size()) ? names.get(i) : code;
+                    String name = getNameByCode(code);
                     
                     Map<String, String> item = new HashMap<>();
                     item.put("code", code);
-                    item.put("name", name);
+                    item.put("name", name != null ? name : code);
                     item.put("amount", String.valueOf(amount));
                     item.put("changePct", String.format("%.2f", changePct));
                     stocks.add(item);

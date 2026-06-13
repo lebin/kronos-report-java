@@ -22,8 +22,10 @@ import cn.tsquant.invest.util.kronos.data.bo.AssetInfo;
 import cn.tsquant.invest.util.kronos.data.bo.FuturesInfo;
 import cn.tsquant.invest.util.kronos.data.bo.FuturesParsed;
 import cn.tsquant.invest.util.kronos.data.bo.KLine;
+import cn.tsquant.invest.util.kronos.enums.SecType;
 import cn.tsquant.invest.util.kronos.utils.CodeUtils;
 import cn.tsquant.invest.util.kronos.utils.CsvLoader;
+import cn.tsquant.invest.util.kronos.utils.SecTypeUtils;
 import cn.tsquant.invest.util.kronos.utils.TradeDateUtils;
 
 /**
@@ -105,15 +107,27 @@ public class LocalDataService extends LastDayDataLoader {
     	return Mappings.getIndexName(code);
     }
     
-//    @Override
-//    public FuturesInfo getFuturesInfo(String variety) {
-//    	return Mappings.getFuturesInfoByVariety(variety);
-//    }
-    
     @Override
 	public String getFuturesNameByVariety(String variety) {
 		return Mappings.getFuturesNameByVariety(variety);
 	}
+    
+    @Override
+    public String getNameByCode(String code) {
+    	SecType secType = SecTypeUtils.getSecType(code);
+    	switch (secType) {
+		case f:
+			return getFuturesNameByVariety(code.replaceAll("[(0-9)]", ""));
+		case s:
+			return getStockName(code);
+		case d:
+			return getFundName(code);
+		case i:
+			return getIndexName(code);
+		default:
+			throw new IllegalArgumentException("代码格式错误: " + code);
+		}
+    }
 
 	@Override
 	public String getFuturesExchangeByVariety(String variety) {

@@ -62,6 +62,12 @@ public interface DataService {
      * 获取期货品种名称
      */
     String getFuturesNameByVariety(String variety);
+    
+    /**
+     * 自动类型判断，获取股票、基金、指数或期货品种名称
+     */
+    String getNameByCode(String code);
+    
     /**
      * 获取期货品种交易所
      */
