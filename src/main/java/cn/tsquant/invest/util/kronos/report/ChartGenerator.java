@@ -376,8 +376,8 @@ public class ChartGenerator {
         int totalPoints = hist.size() + response.getPredicted().size();
         double xStep = (double) (CHART_WIDTH - MARGIN_LEFT - MARGIN_RIGHT) / (totalPoints - 1);
         
-        // 固定间隔显示日期（每隔15个像素显示一个）
-        int interval = (int) (80 / xStep);  // 大约每隔80像素显示一个
+        // 固定间隔显示日期（每隔90个像素显示一个）
+        int interval = (int) (90 / xStep);
         if (interval < 1) interval = 1;
         
         // 历史日期
@@ -408,8 +408,8 @@ public class ChartGenerator {
         int totalPoints = hist.size() + response.getPredicted().size();
         double xStep = (double) (CHART_WIDTH - MARGIN_LEFT - MARGIN_RIGHT) / (totalPoints - 1);
         
-        // 固定间隔显示日期（每隔15个像素显示一个）
-        int interval = (int) (80 / xStep);
+        // 固定间隔显示日期（每隔90个像素显示一个）
+        int interval = (int) (90 / xStep);
         if (interval < 1) interval = 1;
         
         // 历史日期
