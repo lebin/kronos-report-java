@@ -50,10 +50,9 @@ public class DjlModelPredictor implements ModelPredictor {
     private ModelConfig modelConfig;
     
     // 模型参数
-    private static final int S1_BITS = 10;
-    private static final int S2_BITS = 10;
     private static final int STAMP_DIM = 5;
-    private static final int MAX_CONTEXT = 512;
+    private static final int S1_VOCAB_SIZE = 1024;
+    private static final int S2_VOCAB_SIZE = 1024;
     
     public DjlModelPredictor() {}
     
@@ -105,18 +104,25 @@ public class DjlModelPredictor implements ModelPredictor {
             
             // 3. 特征提取
             int lookback = Math.min(request.getLookback(), klines.size());
+            int batchSize = 1;
+            int seqLen = lookback;
+            
             long[] s1Ids = extractS1Ids(klines, lookback);
             long[] s2Ids = extractS2Ids(klines, lookback);
             float[] stamp = extractStamp(klines, lookback);
             
-            // 4. 构建输入
-            int batchSize = 1;
-            int seqLen = lookback;
+            // 调试信息
+            log.debug("lookback: {}, STAMP_DIM: {}", lookback, STAMP_DIM);
+            log.debug("stamp length: {}, expected: {}", stamp.length, lookback * STAMP_DIM);
             
-            // 5. DJL 推理
-            float[][] output;
+            // 验证 stamp 长度
+            if (stamp.length != lookback * STAMP_DIM) {
+                throw new RuntimeException(String.format(
+                    "stamp 长度错误: 实际 %d, 期望 %d", stamp.length, lookback * STAMP_DIM));
+            }
+            
+            // 4. 构建 NDList 输入
             try (NDManager manager = NDManager.newBaseManager()) {
-                // 创建输入张量
                 NDArray s1IdsArray = manager.create(s1Ids)
                         .reshape(batchSize, seqLen)
                         .toType(DataType.INT64, false);
@@ -127,58 +133,63 @@ public class DjlModelPredictor implements ModelPredictor {
                         .reshape(batchSize, seqLen, STAMP_DIM)
                         .toType(DataType.FLOAT32, false);
                 
+                log.debug("s1IdsArray shape: {}", s1IdsArray.getShape());
+                log.debug("s2IdsArray shape: {}", s2IdsArray.getShape());
+                log.debug("stampArray shape: {}", stampArray.getShape());
+                
                 NDList inputs = new NDList();
                 inputs.add(s1IdsArray);
                 inputs.add(s2IdsArray);
                 inputs.add(stampArray);
                 
+                // 5. DJL 推理
                 NDList outputs;
                 synchronized (lock) {
                     outputs = predictor.predict(inputs);
                 }
                 
-                // 解析输出
+                // 6. 解析输出
                 NDArray outputArray = outputs.get(0);
                 long[] shape = outputArray.getShape().getShape();
-                int rows = (int) shape[0];
-                int cols = (int) shape[1];
+                log.debug("输出形状: {}", java.util.Arrays.toString(shape));
+                
+                int rows = (int) shape[1];  // seq_len
+                int cols = (int) shape[2];  // vocab_size
                 
                 float[] flatOutput = outputArray.toFloatArray();
-                output = new float[rows][cols];
+                float[][] output = new float[rows][cols];
                 for (int i = 0; i < rows; i++) {
                     System.arraycopy(flatOutput, i * cols, output[i], 0, cols);
                 }
                 
                 outputs.close();
+                
+                // 7. 构建响应
+                return buildResponse(klines, output, request);
             }
-            
-            // 6. 构建响应
-            return buildResponse(klines, output, request);
             
         } catch (TranslateException e) {
             log.error("DJL 翻译异常", e);
             throw new RuntimeException("DJL 推理失败: " + e.getMessage(), e);
         } catch (Exception e) {
-            log.error("DJL 推理异常", e);
+            log.error("DJL 推理失败", e);
             throw new RuntimeException("DJL 推理失败: " + e.getMessage(), e);
         }
     }
     
     /**
-     * 提取 s1_ids（简化版，实际需要从 Tokenizer 获取）
+     * 提取 s1_ids（简化版）
      */
     private long[] extractS1Ids(List<KLine> klines, int lookback) {
         List<KLine> inputKlines = klines.subList(klines.size() - lookback, klines.size());
         long[] ids = new long[lookback];
         
-        // 简化实现：基于价格变化生成 token
         double lastPrice = inputKlines.get(0).close;
         for (int i = 0; i < lookback; i++) {
             KLine k = inputKlines.get(i);
             double changePct = (k.close - lastPrice) / lastPrice * 100;
-            // 将涨跌幅映射到 0-1023 范围
-            int token = (int) ((changePct + 10) / 20 * 1023);
-            token = Math.max(0, Math.min(1023, token));
+            int token = (int) ((changePct + 10) / 20 * (S1_VOCAB_SIZE - 1));
+            token = Math.max(0, Math.min(S1_VOCAB_SIZE - 1, token));
             ids[i] = token;
             lastPrice = k.close;
         }
@@ -186,19 +197,18 @@ public class DjlModelPredictor implements ModelPredictor {
     }
     
     /**
-     * 提取 s2_ids（简化版，实际需要从 Tokenizer 获取）
+     * 提取 s2_ids（简化版）
      */
     private long[] extractS2Ids(List<KLine> klines, int lookback) {
         List<KLine> inputKlines = klines.subList(klines.size() - lookback, klines.size());
         long[] ids = new long[lookback];
         
-        // 简化实现：基于成交量变化生成 token
         double lastVolume = inputKlines.get(0).volume;
         for (int i = 0; i < lookback; i++) {
             KLine k = inputKlines.get(i);
             double changePct = (k.volume - lastVolume) / (lastVolume + 1) * 100;
-            int token = (int) ((changePct + 10) / 20 * 1023);
-            token = Math.max(0, Math.min(1023, token));
+            int token = (int) ((changePct + 10) / 20 * (S2_VOCAB_SIZE - 1));
+            token = Math.max(0, Math.min(S2_VOCAB_SIZE - 1, token));
             ids[i] = token;
             lastVolume = k.volume;
         }
@@ -216,7 +226,6 @@ public class DjlModelPredictor implements ModelPredictor {
             KLine k = inputKlines.get(i);
             LocalDateTime dt = k.dateTime;
             
-            // 分钟、小时、星期、日、月
             stamp[i * STAMP_DIM + 0] = dt.getMinute() / 60.0f;
             stamp[i * STAMP_DIM + 1] = dt.getHour() / 24.0f;
             stamp[i * STAMP_DIM + 2] = (dt.getDayOfWeek().getValue() - 1) / 7.0f;
@@ -227,6 +236,11 @@ public class DjlModelPredictor implements ModelPredictor {
     }
     
     private PredictResponse buildResponse(List<KLine> klines, float[][] output, PredictRequest request) {
+        // 解码预测值
+        float[] decoded = decodeFromLogits(output);
+        int predLen = Math.min(request.getPredLen(), decoded.length);
+        double lastPrice = klines.get(klines.size() - 1).close;
+        
         // 获取最近30个交易日K线
         int recentCount = Math.min(30, klines.size());
         List<KLine> recentKlines = klines.subList(klines.size() - recentCount, klines.size());
@@ -244,32 +258,41 @@ public class DjlModelPredictor implements ModelPredictor {
         }
         
         // 解析预测K线
-        int predLen = Math.min(request.getPredLen(), output.length);
         List<PredictResponse.KLineItem> predicted = new ArrayList<>();
         LocalDate lastDate = klines.get(klines.size() - 1).dateTime.toLocalDate();
+        double currentPrice = lastPrice;
+        
         for (int i = 0; i < predLen; i++) {
             LocalDate predDate = TradeDateUtils.nextTradingDay(lastDate, i + 1);
+            double changePct = decoded[i];
+            double predictedPrice = currentPrice * (1 + changePct / 100);
+            
+            double high = predictedPrice * (1 + Math.abs(decoded[i]) / 200);
+            double low = predictedPrice * (1 - Math.abs(decoded[i]) / 200);
+            double open = currentPrice;
+            
             predicted.add(PredictResponse.KLineItem.builder()
                     .d(predDate.toString())
-                    .o(Math.round(output[i][0] * 100) / 100.0)
-                    .h(Math.round(output[i][1] * 100) / 100.0)
-                    .l(Math.round(output[i][2] * 100) / 100.0)
-                    .c(Math.round(output[i][3] * 100) / 100.0)
-                    .v((long) output[i][4])
-                    .a(Math.round(output[i][5] * 100) / 100.0)
+                    .o(Math.round(open * 100) / 100.0)
+                    .h(Math.round(high * 100) / 100.0)
+                    .l(Math.round(low * 100) / 100.0)
+                    .c(Math.round(predictedPrice * 100) / 100.0)
+                    .v(0)
+                    .a(0)
                     .build());
+            
+            currentPrice = predictedPrice;
         }
         
         // 构建摘要
-        double currentPrice = klines.get(klines.size() - 1).close;
         double lastPred = predicted.get(predicted.size() - 1).getC();
-        double changePct = (lastPred - currentPrice) / currentPrice * 100;
+        double changePct = (lastPred - lastPrice) / lastPrice * 100;
         String trend = changePct > 2 ? "看涨 📈" : (changePct < -2 ? "看跌 📉" : "震荡 ➡️");
         double low = predicted.stream().mapToDouble(PredictResponse.KLineItem::getL).min().orElse(0);
         double high = predicted.stream().mapToDouble(PredictResponse.KLineItem::getH).max().orElse(0);
         
         PredictResponse.Summary summary = PredictResponse.Summary.builder()
-                .currentPrice(Math.round(currentPrice * 100) / 100.0)
+                .currentPrice(Math.round(lastPrice * 100) / 100.0)
                 .predictedPrice(Math.round(lastPred * 100) / 100.0)
                 .changePct(Math.round(changePct * 100) / 100.0)
                 .trend(trend)
@@ -277,7 +300,6 @@ public class DjlModelPredictor implements ModelPredictor {
                 .high(Math.round(high * 100) / 100.0)
                 .build();
         
-        // 获取最后交易日
         TradeCalendar calendar = TradeCalendar.getInstance();
         String lastTradeDate = calendar.getTradeDates(LocalDateTime.now()).lastTradeDate.toString();
         
@@ -296,6 +318,27 @@ public class DjlModelPredictor implements ModelPredictor {
                 .recent(recent)
                 .predicted(predicted)
                 .build();
+    }
+    
+    /**
+     * 从 logits 解码预测值
+     */
+    private float[] decodeFromLogits(float[][] logits) {
+        int seqLen = logits.length;
+        float[] result = new float[seqLen];
+        
+        for (int i = 0; i < seqLen; i++) {
+            int maxIdx = 0;
+            float maxVal = logits[i][0];
+            for (int j = 1; j < logits[i].length; j++) {
+                if (logits[i][j] > maxVal) {
+                    maxVal = logits[i][j];
+                    maxIdx = j;
+                }
+            }
+            result[i] = (maxIdx / (float) (S1_VOCAB_SIZE - 1)) * 40 - 20;
+        }
+        return result;
     }
     
     private String getStockName(String code) {

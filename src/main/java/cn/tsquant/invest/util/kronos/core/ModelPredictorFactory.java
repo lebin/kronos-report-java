@@ -23,39 +23,39 @@ public class ModelPredictorFactory {
     
     private static final Logger log = LoggerFactory.getLogger(ModelPredictorFactory.class);
     
-    private ModelPredictorFactory() {}
-    
     /**
      * 创建模型推理实例（不缓存，由 ModelManager 管理缓存）
      */
-    public static ModelPredictor createPredictor() {
+    public static ModelPredictor createPredictor(ModelConfig config) {
         // 优先使用 HTTP 服务
         if (KronosConfig.USE_HTTP_FIRST) {
             try {
-                HttpModelPredictor httpPredictor = new HttpModelPredictor();
+                HttpModelPredictor predictor = new HttpModelPredictor();
+                predictor.setModelConfig(config);
                 log.info("使用 HTTP 模型推理服务");
-                return httpPredictor;
+                return predictor;
             } catch (Exception e) {
-                log.warn("HTTP 模型服务不可用，将回退到本地引擎: {}", e.getMessage());
+                log.warn("HTTP 模型服务不可用，回退到本地引擎: {}", e.getMessage());
             }
         }
         
         // 回退 ONNX
         try {
-            OnnxModelPredictor onnxPredictor = new OnnxModelPredictor();
+            OnnxModelPredictor predictor = new OnnxModelPredictor(config);
             log.info("使用 ONNX Runtime 进行推理");
-            return onnxPredictor;
+            return predictor;
         } catch (Exception e) {
-            log.warn("ONNX Runtime 初始化失败，将回退到 DJL: {}", e.getMessage());
+            log.warn("ONNX 初始化失败，回退到 DJL: {}", e.getMessage());
         }
         
         // 最后回退 DJL
         try {
-            DjlModelPredictor djlPredictor = new DjlModelPredictor();
+            DjlModelPredictor predictor = new DjlModelPredictor(config);
             log.info("使用 DJL (PyTorch) 进行推理");
-            return djlPredictor;
+            return predictor;
         } catch (Exception e) {
             throw new RuntimeException("无法初始化任何模型推理引擎", e);
         }
     }
+    
 }

@@ -72,7 +72,7 @@ public class ModelManager {
                 .device("auto")
                 .build();
         
-        ModelPredictor predictor = createPredictor(config);
+        ModelPredictor predictor = ModelPredictorFactory.createPredictor(config);
         models.put(key, new ModelInstance(config, predictor));
         activeKey = key;
         
@@ -142,38 +142,6 @@ public class ModelManager {
         if (oldestKey != null) {
             unload(oldestKey);
             log.info("模型数量已达上限，自动移除旧模型: {}", oldestKey);
-        }
-    }
-    
-    private ModelPredictor createPredictor(ModelConfig config) {
-        // 优先使用 HTTP 服务
-        if (KronosConfig.USE_HTTP_FIRST) {
-            try {
-                HttpModelPredictor predictor = new HttpModelPredictor();
-                predictor.setModelConfig(config);
-                log.info("使用 HTTP 模型推理服务");
-                return predictor;
-            } catch (Exception e) {
-                log.warn("HTTP 模型服务不可用，回退到本地引擎: {}", e.getMessage());
-            }
-        }
-        
-        // 回退 ONNX
-        try {
-            OnnxModelPredictor predictor = new OnnxModelPredictor(config);
-            log.info("使用 ONNX Runtime 进行推理");
-            return predictor;
-        } catch (Exception e) {
-            log.warn("ONNX 初始化失败，回退到 DJL: {}", e.getMessage());
-        }
-        
-        // 最后回退 DJL
-        try {
-            DjlModelPredictor predictor = new DjlModelPredictor(config);
-            log.info("使用 DJL (PyTorch) 进行推理");
-            return predictor;
-        } catch (Exception e) {
-            throw new RuntimeException("无法初始化任何模型推理引擎", e);
         }
     }
     

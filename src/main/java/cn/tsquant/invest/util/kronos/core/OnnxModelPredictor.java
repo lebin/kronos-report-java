@@ -27,7 +27,7 @@ import cn.tsquant.invest.util.kronos.utils.TradeCalendar;
 import cn.tsquant.invest.util.kronos.utils.TradeDateUtils;
 
 /**
- * ONNX Runtime 模型推理实现. <br/>
+ * ONNX Runtime 模型推理实现（简化版，只使用3个输入）. <br/>
  * 
  * 使用 ONNX Runtime 加载 .onnx 模型文件进行推理
  * 通过 DataService 获取 K 线数据
@@ -44,13 +44,10 @@ public class OnnxModelPredictor implements ModelPredictor {
     private final Object lock = new Object();
     private ModelConfig modelConfig;
     
-    // 输入名称（与导出时一致）
+    // 输入名称（简化版，只有3个）
     private static final String INPUT_S1_IDS = "s1_ids";
     private static final String INPUT_S2_IDS = "s2_ids";
     private static final String INPUT_STAMP = "stamp";
-    private static final String INPUT_PADDING_MASK = "padding_mask";
-    private static final String INPUT_USE_TEACHER_FORCING = "use_teacher_forcing";
-    private static final String INPUT_S1_TARGETS = "s1_targets";
     
     // 输出名称
     private static final String OUTPUT_S1_LOGITS = "s1_logits";
@@ -89,8 +86,15 @@ public class OnnxModelPredictor implements ModelPredictor {
         session = environment.createSession(modelPath, options);
         log.info("ONNX 模型加载成功");
         
-        log.debug("模型输入: {}", session.getInputInfo().keySet());
-        log.debug("模型输出: {}", session.getOutputInfo().keySet());
+        // 打印模型信息
+        log.info("模型输入数量: {}", session.getInputInfo().size());
+        for (String name : session.getInputInfo().keySet()) {
+            log.info("  输入名称: {}", name);
+        }
+        log.info("模型输出数量: {}", session.getOutputInfo().size());
+        for (String name : session.getOutputInfo().keySet()) {
+            log.info("  输出名称: {}", name);
+        }
     }
     
     @Override
@@ -123,34 +127,22 @@ public class OnnxModelPredictor implements ModelPredictor {
             long[] s1Ids = extractS1Ids(klines, lookback);
             long[] s2Ids = extractS2Ids(klines, lookback);
             float[] stamp = extractStamp(klines, lookback);
-            long[] paddingMask = createPaddingMask(seqLen);
-            long useTeacherForcing = 0;
-            long[] s1Targets = new long[seqLen];
             
             // 4. 转换为 Buffer
             LongBuffer s1IdsBuffer = LongBuffer.wrap(s1Ids);
             LongBuffer s2IdsBuffer = LongBuffer.wrap(s2Ids);
             FloatBuffer stampBuffer = FloatBuffer.wrap(stamp);
-            LongBuffer paddingMaskBuffer = LongBuffer.wrap(paddingMask);
-            LongBuffer useTeacherForcingBuffer = LongBuffer.wrap(new long[]{useTeacherForcing});
-            LongBuffer s1TargetsBuffer = LongBuffer.wrap(s1Targets);
             
-            // 5. 构建输入并推理
+            // 5. 构建输入并推理（简化版，只传递3个输入）
             Map<String, OnnxTensor> inputs = new HashMap<>();
             
             try (OnnxTensor s1IdsTensor = OnnxTensor.createTensor(environment, s1IdsBuffer, new long[]{batchSize, seqLen});
                  OnnxTensor s2IdsTensor = OnnxTensor.createTensor(environment, s2IdsBuffer, new long[]{batchSize, seqLen});
-                 OnnxTensor stampTensor = OnnxTensor.createTensor(environment, stampBuffer, new long[]{batchSize, seqLen, STAMP_DIM});
-                 OnnxTensor paddingMaskTensor = OnnxTensor.createTensor(environment, paddingMaskBuffer, new long[]{batchSize, seqLen});
-                 OnnxTensor useTeacherForcingTensor = OnnxTensor.createTensor(environment, useTeacherForcingBuffer, new long[]{1});
-                 OnnxTensor s1TargetsTensor = OnnxTensor.createTensor(environment, s1TargetsBuffer, new long[]{batchSize, seqLen})) {
+                 OnnxTensor stampTensor = OnnxTensor.createTensor(environment, stampBuffer, new long[]{batchSize, seqLen, STAMP_DIM})) {
                 
                 inputs.put(INPUT_S1_IDS, s1IdsTensor);
                 inputs.put(INPUT_S2_IDS, s2IdsTensor);
                 inputs.put(INPUT_STAMP, stampTensor);
-                inputs.put(INPUT_PADDING_MASK, paddingMaskTensor);
-                inputs.put(INPUT_USE_TEACHER_FORCING, useTeacherForcingTensor);
-                inputs.put(INPUT_S1_TARGETS, s1TargetsTensor);
                 
                 long inferenceStart = System.currentTimeMillis();
                 OrtSession.Result result;
@@ -180,7 +172,7 @@ public class OnnxModelPredictor implements ModelPredictor {
     }
     
     /**
-     * 提取 s1_ids（简化版，实际需要从 Tokenizer 获取）
+     * 提取 s1_ids（简化版）
      */
     private long[] extractS1Ids(List<KLine> klines, int lookback) {
         List<KLine> inputKlines = klines.subList(klines.size() - lookback, klines.size());
@@ -199,7 +191,7 @@ public class OnnxModelPredictor implements ModelPredictor {
     }
     
     /**
-     * 提取 s2_ids（简化版，实际需要从 Tokenizer 获取）
+     * 提取 s2_ids（简化版）
      */
     private long[] extractS2Ids(List<KLine> klines, int lookback) {
         List<KLine> inputKlines = klines.subList(klines.size() - lookback, klines.size());
@@ -238,36 +230,30 @@ public class OnnxModelPredictor implements ModelPredictor {
     }
     
     /**
-     * 创建 padding mask（全1表示所有位置有效）
-     */
-    private long[] createPaddingMask(int seqLen) {
-        long[] mask = new long[seqLen];
-        for (int i = 0; i < seqLen; i++) {
-            mask[i] = 1;
-        }
-        return mask;
-    }
-    
-    /**
-     * 提取输出张量
+     * 提取输出张量 - 修复类型转换问题
      */
     private float[][] extractOutput(OrtSession.Result result, String outputName) throws OrtException {
         OnnxTensor tensor = (OnnxTensor) result.get(outputName).orElseThrow(
             () -> new RuntimeException("未找到输出: " + outputName));
         
         long[] shape = tensor.getInfo().getShape();
+        log.debug("输出 {} 形状: {}", outputName, java.util.Arrays.toString(shape));
+        
         if (shape.length != 3) {
             throw new RuntimeException("期望3维输出，实际: " + shape.length);
         }
         
+        int batchSize = (int) shape[0];
         int seqLen = (int) shape[1];
         int vocabSize = (int) shape[2];
         
-        float[] flatData = (float[]) tensor.getValue();
-        float[][] output = new float[seqLen][vocabSize];
+        // 获取三维数组 [batch][seq][vocab]
+        float[][][] threeDimData = (float[][][]) tensor.getValue();
         
+        // 提取第一个 batch 的数据
+        float[][] output = new float[seqLen][vocabSize];
         for (int i = 0; i < seqLen; i++) {
-            System.arraycopy(flatData, i * vocabSize, output[i], 0, vocabSize);
+            System.arraycopy(threeDimData[0][i], 0, output[i], 0, vocabSize);
         }
         
         return output;
@@ -294,17 +280,11 @@ public class OnnxModelPredictor implements ModelPredictor {
         return result;
     }
     
-    /**
-     * 构建预测响应
-     */
     private PredictResponse buildResponse(List<KLine> klines, float[][] s1Logits, float[][] s2Logits, PredictRequest request) {
-        // 解码预测值
         float[] s1Decoded = decodeFromLogits(s1Logits);
-        
         int predLen = Math.min(request.getPredLen(), s1Decoded.length);
         double lastPrice = klines.get(klines.size() - 1).close;
         
-        // 获取最近30个交易日K线
         int recentCount = Math.min(30, klines.size());
         List<KLine> recentKlines = klines.subList(klines.size() - recentCount, klines.size());
         List<PredictResponse.KLineItem> recent = new ArrayList<>();
@@ -320,7 +300,6 @@ public class OnnxModelPredictor implements ModelPredictor {
                     .build());
         }
         
-        // 解析预测K线
         List<PredictResponse.KLineItem> predicted = new ArrayList<>();
         LocalDate lastDate = klines.get(klines.size() - 1).dateTime.toLocalDate();
         double currentPrice = lastPrice;
@@ -330,7 +309,6 @@ public class OnnxModelPredictor implements ModelPredictor {
             double changePct = s1Decoded[i];
             double predictedPrice = currentPrice * (1 + changePct / 100);
             
-            // 简化版 OHLC 预测
             double high = predictedPrice * (1 + Math.abs(s1Decoded[i]) / 200);
             double low = predictedPrice * (1 - Math.abs(s1Decoded[i]) / 200);
             double open = currentPrice;
@@ -348,7 +326,6 @@ public class OnnxModelPredictor implements ModelPredictor {
             currentPrice = predictedPrice;
         }
         
-        // 构建摘要
         double lastPred = predicted.get(predicted.size() - 1).getC();
         double changePct = (lastPred - lastPrice) / lastPrice * 100;
         String trend = changePct > 2 ? "看涨 📈" : (changePct < -2 ? "看跌 📉" : "震荡 ➡️");
@@ -364,7 +341,6 @@ public class OnnxModelPredictor implements ModelPredictor {
                 .high(Math.round(high * 100) / 100.0)
                 .build();
         
-        // 获取最后交易日
         TradeCalendar calendar = TradeCalendar.getInstance();
         String lastTradeDate = calendar.getTradeDates(LocalDateTime.now()).lastTradeDate.toString();
         
