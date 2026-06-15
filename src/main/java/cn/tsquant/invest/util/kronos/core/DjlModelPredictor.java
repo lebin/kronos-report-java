@@ -1,7 +1,8 @@
 /*
- * SPDX-License-Identifier: AGPL-3.0-only
- * Copyright (C) 2026 Kronos-Report Contributors
+ * SPDX-FileCopyrightText: 2026 Liebin Zheng <lebin_zheng@foxmail.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+
 package cn.tsquant.invest.util.kronos.core;
 
 import java.io.IOException;
